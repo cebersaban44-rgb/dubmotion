@@ -81,11 +81,21 @@ async function doInit() {
  * siteye ulaşılamadı · sunucu: site yanıt verdi ama dosyayı vermedi · disk: yer yok, yerMB kadar gerekir · bozuk: gelen, listedeki dosya değil)
  * ve yeniden: kendiliğinden yeniden denenecek mi.
  */
+// Paketi baştan indirirken bir anda en çok kaplanan yer: büyük dosya birleştirilirken parçalarıyla birlikte iki kez durur.
+const peakOf = (p) => {
+  let sum = 0;
+  let peak = 0;
+  for (const f of p.files) {
+    sum += L.files[f].bytes;
+    peak = Math.max(peak, sum + (L.files[f].parts.length > 1 ? L.files[f].bytes : 0));
+  }
+  return peak;
+};
 export async function packList() {
   await init();
   return L.packs.map((p) => {
     const { state, got, live = 0, neden, yeniden, yerMB } = S[p.id];
-    return { id: p.id, bytes: p.bytes, required: isRequired(p), got: Math.min(p.bytes, got + live), state, ...(state === 'iniyor' && { hiz: speed() }), ...(state === 'hata' && { neden, yeniden, yerMB }) };
+    return { id: p.id, bytes: p.bytes, yer: peakOf(p), required: isRequired(p), got: Math.min(p.bytes, got + live), state, ...(state === 'iniyor' && { hiz: speed() }), ...(state === 'hata' && { neden, yeniden, yerMB }) };
   });
 }
 export const requiredReady = async (mode) => (await packList()).every((p) => !p.required || p.state === 'var' || (mode === 'altyazi' && /^ses/.test(p.id)));

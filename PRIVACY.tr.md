@@ -2,7 +2,7 @@
 
 *English: [PRIVACY.md](PRIVACY.md).*
 
-Son değişiklik: 30 Aralık 2026.
+Son değişiklik: 31 Aralık 2026.
 
 Dubmotion, YouTube videolarını Türkçe seslendiren bir tarayıcı eklentisidir. Dinleme, çeviri ve konuşma senin bilgisayarında yapılır. Hesap yok, kullanım istatistiği yok, bize ait bir sunucu yok: sen bize yazmadıkça senden bize hiçbir şey gelmez. İzlediğin şey, ancak kendi anahtarınla bir bulut servisi bağlarsan bilgisayarından çıkar.
 
@@ -26,10 +26,10 @@ Sen kendi anahtarını yapıştırana kadar hepsi kapalıdır; tek ayarla yenide
 
 | Servis | Video dublajlanırken ne alır |
 |---|---|
-| **Groq** | Videoda insan eliyle yazılmış altyazı yoksa videonun sesinden parçalar. Çeviriyi de o yapıyorsa: konuşmanın metni, önceki cümleler ve Türkçeleri, videonun adı |
+| **Groq** | Dubmotion'ın kullanabildiği, insan eliyle yazılmış İngilizce altyazı yoksa videonun sesinden parçalar. Çeviriyi de o yapıyorsa: konuşmanın metni, önceki cümleler ve Türkçeleri, videonun adı |
 | **DeepL** | Konuşmanın metni, önceki cümleler ve videonun adı |
 | **Gemini** (Google) | Konuşmanın metni, önceki cümleler ve Türkçeleri, videonun adı |
-| **Cloudflare** | Videoda insan eliyle yazılmış altyazı yoksa videonun sesinden parçalar |
+| **Cloudflare** | Dubmotion'ın kullanabildiği, insan eliyle yazılmış İngilizce altyazı yoksa videonun sesinden parçalar |
 
 - Giden ses videonun sesidir. Dubmotion mikrofonunu hiç kullanmaz.
 - Anahtarın yalnız ait olduğu servise gider: her istekte, anahtarı denediğinde ve DeepL'de aylık hakkından ne kaldığını sormak için.
@@ -40,10 +40,10 @@ Sen kendi anahtarını yapıştırana kadar hepsi kapalıdır; tek ayarla yenide
 
 Aşağıdakilerin hepsi tarayıcının bu eklentiye ayırdığı depoda kalır. YouTube dahil hiçbir site okuyamaz.
 
-- **Ayarların**, hep dublajlanmasını istediğin kanalların adları ve her servisi kullanmayı ne zaman kabul ettiğin.
+- **Ayarların**, hep dublajlanmasını istediğin kanalların adları her servisi kullanmayı ne zaman kabul ettiğin ve bilgisayarının ölçüm sonucu (ekran kartı, bellek, hız).
 - **Anahtarların, şifreli.** Dubmotion'ın kendi sayfaları da yalnız son dört karakteri gösterir. Şifreyi açan değer aynı tarayıcı profilinde durur; yani anahtarlar ortada düz yazı olarak durmaz, ama bilgisayar hesabını yöneten ya da bu profilin kopyasını alan biri yine de ulaşabilir.
 - Kalan hakkı göstermek için **sayaçlar**: her servisi ne kadar kullandığın.
-- **Dublajladığın son beş videonun teknik kaydı:** videonun adresi ve adı, söylenenler ve çevirisi, zamanlamalar, hatalar, tarayıcı sürümün, belleğin ve işlemci sayın. Kendiliğinden hiçbir yere gönderilmez. Bildirimine eklersen bilgisayarına dosya olarak iner ve ancak o dosyayı kendin iliştirirsen gider. Anahtarların bu kayıtta yer almaz.
+- **Dublajladığın son beş videonun teknik kaydı:** videonun adresi ve adı, söylenenler ve çevirisi, zamanlamalar, hatalar, ayarların ve hangi servislerin bağlı olduğu, tarayıcı sürümün, ekran kartın, belleğin ve işlemci sayın. Kendiliğinden hiçbir yere gönderilmez. Bildirimine eklersen bilgisayarına dosya olarak iner ve ancak o dosyayı kendin iliştirirsen gider. Anahtarların bu kayıtta yer almaz.
 - **Sayfalar için küçük notlar:** hangi ipuçlarını ve hangi yenilik haberini gördüğün.
 - **Ses ve dil modelleri.** Kurulumda bir kez iner. 1.0.0 sürümünde eklentinin içinde geliyordu.
 
@@ -60,7 +60,7 @@ Videonun sesi gerektiği sürece bellekte tutulur, kaydedilmez. Dubmotion video,
 | `www.youtube.com` | Kurulumda istenir. Düğmeyi eklemek, dublajladığın videonun altyazısını ve sesini okumak, orijinal sesi kısmak |
 | `api.groq.com`, `api-free.deepl.com`, `api.cloudflare.com` | Yalnız o servisi bağlarken istenir. Servise ulaşmak. Gemini izin gerektirmez |
 | `offscreen` | Türkçe sesi arka planda üretip çalmak |
-| `storage`, `unlimitedStorage` | Ayarlarını ve ses ve dil modellerini (yaklaşık 255 MB) saklamak |
+| `storage`, `unlimitedStorage` | Ayarlarını ve ses ve dil modellerini saklamak: yaklaşık 255 MB, kendi çevirmeni olmayan tarayıcıda (Brave) 454 MB |
 | `system.memory` | Bilgisayarının belleği yetiyor mu diye bakmak |
 
 Dubmotion'ın bilgi kullanımı, Sınırlı Kullanım şartları dahil [Chrome Web Mağazası Kullanıcı Verileri Politikası](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq)'na uyar. Veri satmayız, reklam için kullanmayız, kimseye okutmayız: Dubmotion onu bize hiç vermez. E-postayla gönderdiklerini yalnız sana cevap vermek ve sorunu düzeltmek için kullanırız.

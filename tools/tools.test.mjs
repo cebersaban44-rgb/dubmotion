@@ -169,7 +169,9 @@ test('the page on Hugging Face: every pack and every model, with the origin and 
   const cell = (text, model) => text.split('\n').find((l) => l.startsWith(`| **${model}**`));
   const notices = fs.readFileSync(path.join(root, 'THIRD_PARTY_NOTICES.md'), 'utf8');
   const changed = /Four files were converted.*?maps we made/;
-  assert.equal(changed.exec(cell(card, 'Supertonic 3'))?.[0], changed.exec(cell(notices, 'Supertonic 3'))?.[0]);
+  const voice = card.split('\n\n').find((b, i, all) => all[i - 1]?.startsWith('**Supertonic 3'));
+  assert.ok(changed.test(voice));
+  assert.equal(changed.exec(voice)?.[0], changed.exec(cell(notices, 'Supertonic 3'))?.[0]);
   for (const f of [...card.matchAll(/blob\/main\/(licenses\/[\w.-]+)/g)].map((m) => m[1])) assert.ok(fs.existsSync(path.join(out, f)), f);
   done();
 });

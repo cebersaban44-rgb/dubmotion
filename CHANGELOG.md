@@ -21,8 +21,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Changed
 
 - The voice and language files are no longer inside the extension. They download once, about 255 MB, during setup. If you already use Dubmotion, this happens by itself after the update: you see "Voice files are being renewed" with the percentage, your settings and keys stay as they are, and if you press the button meanwhile, Turkish starts when the files are there. From now on an update is small.
+- If a service no longer accepts your key, Dubmotion tells you once; Turkish goes on.
 - Dubmotion uses much less memory.
-- Dubmotion now also works in Brave, and in a Chrome whose own translator can't be used, without any key: setup downloads a translation model of about 200 MB. In our blind test it was as good as Chrome's translator. We also tried Microsoft Edge; it needs nothing else.
+- Dubmotion now also works in Brave, and in a Chrome that reports its own translator as unavailable, without any key: setup downloads a translation model of about 200 MB. In our blind test it was as good as Chrome's translator. We also tried Microsoft Edge; it needs nothing else.
 - If the usual voice fails on your graphics card, Dubmotion switches to the one for older cards by itself.
 - The Turkish voice should now also work on older graphics cards, such as the GTX 900 and 1000 series, which only got subtitles before. We haven't been able to try it on such a card yet. If you have one, tell us [how it went](https://github.com/cebersaban44-rgb/dubmotion/discussions).
 - Setup now asks who should translate: **Hybrid**, first a free cloud service and then your computer, or only your computer. You see all four services, what each one does, how much of it is free and how it did in our own test. The same is in the settings, where "Better translation" is now called "Cloud services".

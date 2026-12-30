@@ -35,7 +35,7 @@ commit → pull request → main → tag v1.2.0 → GitHub builds the zip → yo
 
 **A bad version is out.** In the dashboard, choose **Roll back** on the item. The version before it is published again within about a minute, without a review, under a new number that you give: take the next one (`1.2.1` after a bad `1.2.0`) and note it in both changelogs. Then fix the problem and release the number after that. A rollback also throws away a version that is waiting for review. [How it works](https://developer.chrome.com/docs/webstore/rollback).
 
-**What an update costs.** People download the package again with every version, about 20 MB, and a model only when its file changed. Whoever comes from 1.0.0 downloads the models once, because they were inside that package.
+**What an update costs.** People download the package again with every version, about 12 MB, and a model only when its file changed. Whoever comes from 1.0.0 downloads the models once, because they were inside that package.
 
 **A new permission** turns the extension off for everybody until they accept it. Avoid it; if it can't be avoided, say why in the changelog and in the store's text. The build fails until the list in `tools/package.mjs` is changed on purpose.
 

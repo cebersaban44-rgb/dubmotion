@@ -903,7 +903,7 @@ const hakkinda = () => [
       [
         ['Supertonic 3', m('n_m_ses'), 'OpenRAIL-M'],
         ['tinyasr, tinylid', m('n_m_anlama'), 'Apache-2.0'],
-        ['Whisper small.en', m('n_m_whisper'), 'Apache-2.0'],
+        ['QuickMT en-tr', m('n_m_ceviri'), 'CC BY 4.0'],
         ['WeSpeaker ResNet34-LM', m('n_m_konusan'), 'CC BY 4.0'],
         ['Silero VAD', m('n_m_vad'), 'MIT'],
         ['CMUdict', m('n_m_adlar'), 'BSD'],

@@ -21,8 +21,9 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 ### Değişenler
 
 - Ses ve dil dosyaları artık eklentinin içinde değil. Kurulumda bir kez iniyor, yaklaşık 255 MB. Dubmotion'ı zaten kullanıyorsan bu, güncellemeden sonra kendiliğinden olur: "Ses dosyaları yenileniyor" yazısını ve yüzdeyi görürsün, ayarların ve anahtarların olduğu gibi durur. Bu sırada düğmeye basarsan Türkçe, dosyalar inince başlar. Bundan sonraki güncellemeler küçük olacak.
+- Bir servis anahtarını artık kabul etmiyorsa Dubmotion bunu bir kez söylüyor; Türkçe sürüyor.
 - Dubmotion çok daha az bellek kullanıyor.
-- Dubmotion artık Brave'de ve kendi çevirmeni açılamayan Chrome'da da anahtarsız çalışıyor: kurulumda yaklaşık 200 MB'lık bir çeviri modeli de iniyor. Kör denememizde Chrome'un çevirmeniyle aynı düzeyde çıktı. Microsoft Edge'i de denedik, orada başka bir şey gerekmiyor.
+- Dubmotion artık Brave'de ve kendi çevirmeninin kullanılamadığını bildiren Chrome'da da anahtarsız çalışıyor: kurulumda yaklaşık 200 MB'lık bir çeviri modeli de iniyor. Kör denememizde Chrome'un çevirmeniyle aynı düzeyde çıktı. Microsoft Edge'i de denedik, orada başka bir şey gerekmiyor.
 - Olağan ses ekran kartında çalışmazsa Dubmotion kendiliğinden eski kartların sesine geçiyor.
 - Türkçe ses artık GTX 900 ve 1000 serisi gibi eski ekran kartlarında da çalışmalı; bu kartlarda önceden yalnız altyazı vardı. Böyle bir kartta henüz deneyemedik. Sende varsa [nasıl gittiğini yaz](https://github.com/cebersaban44-rgb/dubmotion/discussions).
 - Kurulum artık çeviriyi kimin yapacağını soruyor: **Hibrit**, yani önce ücretsiz bir bulut servisi, sonra bilgisayarın; ya da yalnız bilgisayarın. Dört servisi de, ne iş yaptıklarını, ne kadarının ücretsiz olduğunu ve kendi denememizdeki sonuçlarını görüyorsun. Aynısı ayarlarda da var; "Daha iyi çeviri" bölümünün adı "Bulut servisleri" oldu.

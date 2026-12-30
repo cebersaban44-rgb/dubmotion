@@ -51,7 +51,7 @@ export function withPacks(list, optional) {
 // find. The extension downloads none of it. (.cache: what "hf download" leaves in the folder.)
 export const CARD = ['README.md', 'licenses', '.gitattributes', '.cache'];
 export function addCard(list, out) {
-  const rows = list.packs.map((p) => `| \`${p.id}\` | ${{ true: 'Always', 'cevirmen-yok': 'In browsers without a translator of their own' }[p.required] || 'Only if you add it in the settings'} | ${(p.bytes / 1e6).toFixed(0)} MB | ${p.files.length} |`);
+  const rows = list.packs.map((p) => `| \`${p.id}\` | ${{ true: 'Always', 'cevirmen-yok': 'In browsers without a translator of their own' }[p.required] || 'Not used yet'} | ${(p.bytes / 1e6).toFixed(0)} MB | ${p.files.length} |`);
   const card = fs.readFileSync(path.join(ROOT, 'docs', 'model-card.md'), 'utf8').replace('{{PACKS}}', () => ['| Pack | Downloaded | Size | Files |', '|---|---|---|---|', ...rows].join('\n'));
   if (card.includes('{{')) throw new Error('docs/model-card.md: a place was not filled in');
   fs.writeFileSync(path.join(out, 'README.md'), card);

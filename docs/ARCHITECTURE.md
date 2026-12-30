@@ -25,7 +25,7 @@ What happens to one sentence, somebody saying *"We landed in the crater three ye
 3. **Where does the text come from?** If a person wrote English captions, the text is taken from them ("captions" mode) and steps 4 and 5 are skipped. Otherwise the sound is used ("ahead" mode).
 4. **Listening.** `ahead.js` cuts the sound into windows where somebody speaks (`vad.worker.js`) and has them turned into words with times: by tinyasr on the processor (`tiny.worker.js`), by Whisper on the graphics card if its pack is there (`asr.worker.js`), or by the user's cloud service (`cloud-asr.js`). If the cloud doesn't answer, the computer takes over.
 5. **Sentences.** The words become units: a sentence, when it starts, when it ends. Units go to the engine well before they are heard.
-6. **Translation.** Chrome's built-in translator, or the user's services in order, with Chrome as the safety net (`cloud-mt.js`). With captions there is time, so the best translator goes first; in "ahead" mode the fastest does (`MODES`). `shorten.js` drops filler words, and offers shorter versions if the Turkish will not fit.
+6. **Translation.** The browser's built-in translator, or QuickMT on the processor where there is none (`ceviri.worker.js`), or the user's services in order, with one of these two as the safety net (`cloud-mt.js`). With captions there is time, so the best translator goes first; in "ahead" mode the fastest does (`MODES`). `shorten.js` drops filler words, and offers shorter versions if the Turkish will not fit.
 7. **Who is speaking?** `spk.worker.js` turns the voice into 256 numbers that are alike for the same person. `speakers.js` keeps one Turkish voice for each person through the whole video; `pitch.js` chooses a man's or a woman's.
 8. **Speaking.** `tr-speak.js` writes numbers, dates and abbreviations as words and `names.js` writes English names the way a Turkish speaker says them. Supertonic makes the sound on the graphics card (`tts.worker.js`, `supertonic.js`; on older cards also `f16-buyut.js`).
 9. **On time.** `dub-engine.js` starts the clip when the picture reaches 1:20, quiets the original voice (`audio.js` asks the bridge to lower the video's volume) and sends the text to `yt-ui.js` for the subtitle.
@@ -129,7 +129,8 @@ The models come in packs, listed in `extension/paketler.json`. `packs.js` downlo
 | `ses` | Yes, except for subtitles only | The Turkish voice, with small extra files for graphics cards without `shader-f16` |
 | `yardimci` | Yes | Speech detection, speakers, English names |
 | `dinleme-en` | Yes | Listening: English, Russian, Ukrainian, and telling languages apart |
-| `whisper-en` | No | Better understanding of English |
+| `ceviri` | Only in a browser without a translator of its own | English to Turkish (QuickMT) |
+| `whisper-en` | No; not offered in 1.0.1 | Better understanding of English |
 
 How they are made and published: [MODELS.md](MODELS.md).
 
@@ -143,6 +144,7 @@ How they are made and published: [MODELS.md](MODELS.md).
 | Silero (is somebody speaking?) | `vad.worker.js` | Processor, the smaller ONNX Runtime (`rt/ort`, the files without `.jsep`) |
 | WeSpeaker (who is speaking?) | `spk.worker.js` | The same. Transformers.js only prepares the sound for it |
 | tinyasr (listening, language) | `tiny.worker.js` | Processor, an engine of its own (`vendor/tinyasr`) |
+| QuickMT (translation) | `ceviri.worker.js` | Processor, an engine of its own |
 | Whisper (optional) | `asr.worker.js` | Graphics card, Transformers.js with the ONNX Runtime it brings along (`rt/ort-tf`) |
 
 Import `onnxruntime-web/wasm` in a worker that needs no graphics card. With the large runtime, Chrome compiled it once more for the small models, and in our measurement that took more than half of all the memory. The runtime in `rt/ort-tf` is needed for Whisper alone, so the package has it only while Whisper is offered (`OPTIONAL_PACKS` in `tools/config.mjs`).

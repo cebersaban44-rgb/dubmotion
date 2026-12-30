@@ -12,7 +12,7 @@ Dubmotion, İngilizce bir YouTube videosu oynarken konuşmaları Türkçe seslen
 | Videodaki kelimelerin ne kadarı Türkçe duyuluyor, 12 deneme videosu | %87, en kötü video %0 | %99,5, en kötü video %94 |
 | Türkçe seste yanlış okunan kelime, 40 cümle | %2,7 | %0,2 |
 | Eklenti sürecinin belleği, en yüksek anında | 2,8 GB | 0,7 GB |
-| Eklentinin diskte kapladığı yer | en büyük hâlinde 1.061 MB | 306 MB |
+| Eklenti ve indirdiği dosyalar | en büyük hâlinde 1.061 MB | 306 MB |
 
 Hepsi tek bir dizüstü bilgisayarda ölçüldü: Intel i5-10300H, 8 GB bellek, 4 GB'lık GeForce GTX 1650. Son tam test 29 Aralık 2026 gecesi yapıldı; dinleme ve çeviri için ücretsiz bulut servislerini kullandı. Yalnız bilgisayarla çalışan biçim henüz tam testten geçmedi. "Aynı anda" derken altyazının ya da tanıyıcının verdiği zamanı esas alıyoruz, onların da kendi hatası var. Öbür eksikler [aşağıda](#hâlâ-zayıf-olan-yerler).
 
@@ -91,7 +91,7 @@ Türkçe sığmazsa şunları sırayla dener; en az fark edilen önce gelir:
 
 **8 bitlik ses.** İlk Türkçe sesimizin ağırlıkları 8 bitti. Çalıştırıcıda bu işlemlerin ekran kartı karşılığı yoktu; iş işlemciye düşüyor, ses gerçek zamanın ancak 1,4 katı hızla üretiliyordu. Ağırlıkları açan bir dönüştürücü yazdık, aynı ses 18,9 kata çıktı.
 
-**16 bitlik ses.** Şimdiki sesin ağırlıkları 16 bit. GTX 900 ve 1000 serisi gibi eski kartlar bunlarla hesap yapamıyor; aynı ağırlıkların 32 bitlik hâli ise 401 MB daha demek. Pakete bunun yerine 1,4 MB koyduk: ağın ağırlıksız 32 bitlik hâli ve bir harita. Tarayıcı 16 bitlik dosyayı okurken [`f16-buyut.js`](../engine/f16-buyut.js) her sayıyı genişletip haritadaki yerine yazıyor. Sonucun özeti, önceden dönüştürülmüş dosyanınkiyle aynı.
+**16 bitlik ses.** Şimdiki sesin ağırlıkları 16 bit. GTX 900 ve 1000 serisi gibi eski kartlar bunlarla hesap yapamıyor; aynı ağırlıkların 32 bitlik hâli ise 401 MB daha demek. Bunun yerine 1,4 MB daha indiriyoruz: ağın ağırlıksız 32 bitlik hâli ve bir harita. Tarayıcı 16 bitlik dosyayı okurken [`f16-buyut.js`](../engine/f16-buyut.js) her sayıyı genişletip haritadaki yerine yazıyor. Sonucun özeti, önceden dönüştürülmüş dosyanınkiyle aynı.
 
 **Nasıl denedik.** Chrome'u bir geliştirici anahtarıyla açınca kendi kartımız için de "16 bit yok" diyor. Bu durumda kurulumdan ilk Türkçe cümleye kadar her şey çalıştı; 1.0.0 ise "Hazır" deyip başlamıyordu. Gerçek bir GTX 900 ya da 1000'de hâlâ çalıştırılmadı. Bu yol yakında daha çok kişiye gerekecek: Google, sürücü çökmesi yüzünden Chrome 161'de Windows'taki bütün AMD kartlarda 16 bit desteğini kapatıyor ([değişiklik](https://github.com/google/dawn/commit/d13cac883b)).
 

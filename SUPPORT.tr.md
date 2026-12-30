@@ -10,7 +10,7 @@
 
 Yazmadan önce bilmen iyi olur:
 
-- **Ses dosyaları inmiyor:** dosyalar huggingface.co adresinden gelir. Bazı okul ve iş yeri ağları ile güvenlik programları bu adresi engeller; başka bir ağda dene. İnen kısım kaybolmaz, indirme kendiliğinden sürer. Yaklaşık 300 MB boş yer gerekir.
+- **Ses dosyaları inmiyor:** dosyalar huggingface.co adresinden gelir. Bazı okul ve iş yeri ağları ile güvenlik programları bu adresi engeller; başka bir ağda dene. İnen kısım kaybolmaz, indirme kendiliğinden sürer. Yaklaşık 300 MB boş yer gerekir, Brave'de yaklaşık 650 MB.
 - **Güncellemeden sonra "Ses dosyaları yenileniyor" yazıyor:** güncelleme yeni dosya getirdiğinde bir kez olur. Bir şey yapman gerekmez.
 - **Türkçe ses yok, yalnız altyazı var:** ses için 8 GB bellek ve tarayıcının kullanabildiği bir ekran kartı gerekir. Ne bulunduğunu **Ayarlar › Yardım** bölümünden bilgisayarı yeniden deneyerek görebilirsin. 1.0.0 sürümünde GTX 900 ve 1000 serisi gibi eski kartlarda yalnız altyazı vardı; 1.0.1 ile ses orada da çalışmalı.
 - **Türkçe durdu, geri gelmiyor:** çıkan bildirimdeki **Yeniden başlat**a bas ya da sayfayı yenile.

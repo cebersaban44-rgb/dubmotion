@@ -2,7 +2,7 @@
 
 *Türkçe: [PRIVACY.tr.md](PRIVACY.tr.md).*
 
-Last changed: 30 December 2026.
+Last changed: 31 December 2026.
 
 Dubmotion is a browser extension that dubs YouTube videos into Turkish. It listens, translates and speaks on your own computer. There is no account, no usage statistics and no server of ours: we receive nothing from you unless you write to us. What you watch leaves your computer only if you connect a cloud service with your own key.
 
@@ -26,10 +26,10 @@ All of them are off until you paste your own key, and you can turn them off agai
 
 | Service | What it receives while a video is being dubbed |
 |---|---|
-| **Groq** | Pieces of the video's sound, when the video has no captions written by a person. If it is also translating: the text of the speech, the sentences before it with their Turkish, and the video's title |
+| **Groq** | Pieces of the video's sound, unless Dubmotion can use English captions written by a person. If it is also translating: the text of the speech, the sentences before it with their Turkish, and the video's title |
 | **DeepL** | The text of the speech, the sentences before it, and the video's title |
 | **Gemini** (Google) | The text of the speech, the sentences before it with their Turkish, and the video's title |
-| **Cloudflare** | Pieces of the video's sound, when the video has no captions written by a person |
+| **Cloudflare** | Pieces of the video's sound, unless Dubmotion can use English captions written by a person |
 
 - The sound is the video's. Dubmotion never uses your microphone.
 - Your key goes only to the service it belongs to: with each request, when you test it, and, for DeepL, to ask how much of your monthly allowance is left.
@@ -40,10 +40,10 @@ All of them are off until you paste your own key, and you can turn them off agai
 
 Everything below stays in the browser's storage for this extension. Web pages, YouTube included, cannot read it.
 
-- **Your settings**, the names of the channels you chose to dub always, and when you agreed to use each service.
+- **Your settings**, the names of the channels you chose to dub always, when you agreed to use each service, and the result of the computer check (graphics card, memory, speed).
 - **Your keys, encrypted.** Dubmotion's own pages show only the last four characters. What unlocks them is in the same browser profile, so they are not lying around as plain text, but somebody who controls your computer account or has a copy of that profile could still get them.
 - **Counters** of how much of each service you used, to show the time left.
-- **A technical log of the last five videos you dubbed:** the video's address and title, what was said and its translation, timings, errors, and your browser version, memory and processor count. It is never sent by itself. If you add it to a report, it is saved on your computer as a file, and it goes out only if you attach that file yourself. Your keys are not part of it.
+- **A technical log of the last five videos you dubbed:** the video's address and title, what was said and its translation, timings, errors, your settings and which services are connected, and your browser version, graphics card, memory and processor count. It is never sent by itself. If you add it to a report, it is saved on your computer as a file, and it goes out only if you attach that file yourself. Your keys are not part of it.
 - **Small notes for the pages:** which hints and which news you have already seen.
 - **The speech models**, which are downloaded once during setup. In version 1.0.0 they came inside the extension.
 
@@ -60,7 +60,7 @@ The video's sound is held in memory while it is needed and is not saved. Dubmoti
 | `www.youtube.com` | Asked at installation. To add the button, read the captions and the sound of the video you dub, and lower the original voice |
 | `api.groq.com`, `api-free.deepl.com`, `api.cloudflare.com` | Asked only when you connect that service. To reach it. Gemini needs no permission |
 | `offscreen` | To make and play the Turkish voice in the background |
-| `storage`, `unlimitedStorage` | To keep your settings and the speech models, about 255 MB |
+| `storage`, `unlimitedStorage` | To keep your settings and the speech models: about 255 MB, or 454 MB in a browser without a translator of its own (Brave) |
 | `system.memory` | To check whether your computer has enough memory |
 
 Dubmotion's use of information follows the [Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq), including the Limited Use requirements. We do not sell data, use it for advertising, or let people read it: Dubmotion never gives it to us. What you send us by e-mail we use only to answer you and to fix the problem.

@@ -83,7 +83,7 @@
 </p>
 
 1. **It listens.** It reads the video’s captions if there are any. If not, it turns the audio the player downloads ahead into text.
-2. **It translates.** It uses your browser’s built-in translator. You can connect a cloud service with your own key.
+2. **It translates.** It uses your browser’s built-in translator or, if there is none, the translation model that setup downloads. You can connect a cloud service with your own key.
 3. **It speaks.** It makes the Turkish voice on the graphics card and places each sentence where the speaker says it.
 
 More: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
@@ -95,7 +95,7 @@ The first engine worked, but it was no good to watch with. We measured, dropped 
 | | Before | Now |
 |---|---|---|
 | When Turkish starts in a video without captions | 11.2 seconds late | in step |
-| Words of the video heard in Turkish | 87% | 99.5% |
+| Words of the video heard in Turkish (measured with cloud services) | 87% | 99.5% |
 | Memory of the extension at its peak | 2.8 GB | 0.7 GB |
 
 What we measured, which ideas failed and which tests misled us: **[The engineering behind Dubmotion](docs/ENGINEERING.md)**.
@@ -141,7 +141,7 @@ Results of our own test. The percentages compare each service with your computer
 | **Cloudflare** | listens, doesn’t translate | 6 |
 | **Your computer** | 76 | 9 |
 
-From our own test. We had all of them translate the same 72 English sentences. AI judges, who didn’t know whose translation it was, scored each one out of 100. A 20% higher score doesn’t mean 20% more sentences are right; it’s only the gap between two scores. The number of sentences is small, so the gap may differ on your videos.
+From our own test. We had all of them translate the same 72 English sentences; your computer’s score is that of the translator in Chrome. AI judges, who didn’t know whose translation it was, scored each one out of 100. A 20% higher score doesn’t mean 20% more sentences are right; it’s only the gap between two scores. The number of sentences is small, so the gap may differ on your videos.
 
 For turning speech into text, we counted the wrong words in 8 English videos. We tried Cloudflare on 5 of them.
 
@@ -217,7 +217,7 @@ Setup looks at your computer and tells you. If the Turkish voice can’t run smo
 <summary><b>Videos in other languages?</b></summary>
 <br>
 
-English is ready, the others are experimental. Russian and Ukrainian run on your computer. Spanish, German, French, Italian, Portuguese and Polish become available once you connect Groq or Cloudflare.
+English is ready, the others are experimental. Russian and Ukrainian run on your computer (Brave needs a translation service for them). Spanish, German, French, Italian, Portuguese and Polish become available once you connect Groq or Cloudflare.
 
 </details>
 
@@ -243,12 +243,12 @@ You need Node.js 24.
 
 ```
 npm ci
-npm run build -- --local
+npm run build
 ```
 
-The speech models are not published yet, so for now a build from source has no Turkish voice.
+During setup it downloads the speech models from Hugging Face, about 255 MB.
 
-Then turn on developer mode in `chrome://extensions` and load the `dist/extension-local` folder. To contribute, see [CONTRIBUTING.md](CONTRIBUTING.md).
+Then turn on developer mode in `chrome://extensions` and load the `dist/extension` folder. To contribute, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Help
 

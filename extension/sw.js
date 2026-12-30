@@ -374,10 +374,20 @@ function gpuName() {
 // Ses paketi inmeden yalnız karta bakılır ("tahmin"); indikten sonra gerçek ses modeliyle hız ölçülür.
 let checking = null; // sayfa ve arka plan aynı anda isterse tek ölçüm
 const deviceCheck = () => (checking ||= measureDevice().finally(() => (checking = null)));
+// İnecekler ve büyük bir dosya birleştirilirken bir süre gereken fazlalık (Chrome'da 300 MB, çeviri modeli de inen Brave'de 650 MB)
+const spaceNeeded = (packs) => {
+  let sum = 0;
+  let peak = 0;
+  for (const p of packs) {
+    if (!p.required || p.state === 'var') continue;
+    peak = Math.max(peak, sum + Math.max(p.bytes, p.yer || 0) - p.got);
+    sum += p.bytes - p.got;
+  }
+  return Math.ceil(peak / 1048576 / 50) * 50;
+};
 async function measureDevice() {
   const packs = (await off('packs')) || [];
-  // İnecekler ve büyük bir dosya birleştirilirken bir süre gereken fazlalık
-  const out = { state: 'yetmiyor', gpu: null, ram: await ramGB(), freeMB: null, needMB: Math.ceil(packs.reduce((n, p) => n + (p.required ? p.bytes - p.got : 0), 0) / 1048576 / 50 + 1) * 50 };
+  const out = { state: 'yetmiyor', gpu: null, ram: await ramGB(), freeMB: null, needMB: spaceNeeded(packs) };
   try {
     const e = await navigator.storage.estimate();
     out.freeMB = Math.round((e.quota - e.usage) / 1048576);

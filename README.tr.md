@@ -95,7 +95,7 @@ Ayrıntısı: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (İngilizce).
 | | Önce | Şimdi |
 |---|---|---|
 | Altyazısız videoda Türkçe ne zaman başlıyor | 11,2 saniye sonra | aynı anda |
-| Videodaki kelimelerin ne kadarı Türkçe duyuluyor | %87 | %99,5 |
+| Videodaki kelimelerin ne kadarı Türkçe duyuluyor (bulut servisleriyle ölçüldü) | %87 | %99,5 |
 | Eklentinin belleği, en yüksek anında | 2,8 GB | 0,7 GB |
 
 Neyi nasıl ölçtük, hangi fikirler tutmadı, hangi testler bizi yanılttı: **[Dubmotion’ın mühendisliği](docs/ENGINEERING.tr.md)**.
@@ -141,7 +141,7 @@ Kendi denememizin sonuçları. Yüzdeler, bilgisayarınla aradaki farktır.
 | **Cloudflare** | dinler, çeviri yapmaz | 6 |
 | **Bilgisayarın** | 76 | 9 |
 
-Kendi denememizden. Aynı 72 İngilizce cümleyi hepsine çevirttik. Çevirinin kime ait olduğunu bilmeyen yapay zekâ hakemler her birine 100 üzerinden puan verdi. %20 yüksek puan, cümlelerin %20’si daha doğru demek değildir; yalnız iki puanın farkıdır. Cümle sayısı az, senin videolarında fark değişebilir.
+Kendi denememizden. Aynı 72 İngilizce cümleyi hepsine çevirttik; bilgisayarının puanı Chrome’daki çevirmenin puanıdır. Çevirinin kime ait olduğunu bilmeyen yapay zekâ hakemler her birine 100 üzerinden puan verdi. %20 yüksek puan, cümlelerin %20’si daha doğru demek değildir; yalnız iki puanın farkıdır. Cümle sayısı az, senin videolarında fark değişebilir.
 
 Konuşmayı yazıya dökmede 8 İngilizce videodaki yanlış kelimeleri saydık. Cloudflare’i bunların 5’inde denedik.
 
@@ -217,7 +217,7 @@ Kurulum bilgisayarına bakar ve sonucu söyler. Türkçe ses akıcı üretilemiy
 <summary><b>Başka dillerdeki videolar?</b></summary>
 <br>
 
-İngilizce hazır, öbürleri deneme aşamasında. Rusça ve Ukraynaca bilgisayarında çalışır. İspanyolca, Almanca, Fransızca, İtalyanca, Portekizce ve Lehçe, Groq ya da Cloudflare bağlayınca açılır.
+İngilizce hazır, öbürleri deneme aşamasında. Rusça ve Ukraynaca bilgisayarında çalışır (Brave’de bir çeviri servisi gerekir). İspanyolca, Almanca, Fransızca, İtalyanca, Portekizce ve Lehçe, Groq ya da Cloudflare bağlayınca açılır.
 
 </details>
 
@@ -243,12 +243,12 @@ Node.js 24 gerekir.
 
 ```
 npm ci
-npm run build -- --local
+npm run build
 ```
 
-Ses ve dil modelleri henüz yayınlanmadı; şimdilik kaynaktan derlenen sürümde Türkçe ses olmaz.
+Ses ve dil modellerini kurulumda Hugging Face’ten indirir, yaklaşık 255 MB.
 
-Sonra `chrome://extensions` sayfasında geliştirici modunu aç ve `dist/extension-local` klasörünü yükle. Katkı için: [CONTRIBUTING.tr.md](CONTRIBUTING.tr.md).
+Sonra `chrome://extensions` sayfasında geliştirici modunu aç ve `dist/extension` klasörünü yükle. Katkı için: [CONTRIBUTING.tr.md](CONTRIBUTING.tr.md).
 
 ## Yardım
 

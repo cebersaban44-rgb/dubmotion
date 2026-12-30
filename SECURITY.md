@@ -12,7 +12,7 @@ Helpful to include:
 
 - what someone could do, and what they need for it (a web page you visit, a video, a file, another extension);
 - the steps to make it happen;
-- the Dubmotion version (**Settings › Help**) and your Chrome version.
+- the Dubmotion version (**Settings › Help**) and your browser with its version.
 
 Never include a real API key, not even in a private report.
 

@@ -793,7 +793,9 @@ button.satir:hover,label.satir:hover{background:rgba(255,255,255,.08)}
       muzik: ['olmaz', 'Müzikte dublaj kapalı.', [['Yine de dinle', () => force('muzik')]]],
       canli: ['olmaz', 'Bu yayının sesi önceden gelmiyor, Türkçe yetişemez.', []],
       // Brave'de tarayıcının çevirmeni hiç yok: inecek paket de yok, tek yol bir servis (tarayici-test.mjs)
-      ceviri: 'Translator' in globalThis
+      ceviri: m.lang && m.lang !== 'en'
+        ? ['olmaz', en ? `${name} needs a free translation service.` : `${name} için ücretsiz bir çeviri servisi gerekiyor.`, [['Servis bağla', () => ask('open', { page: 'ayarlar', section: 'ceviri' })]]]
+        : 'Translator' in globalThis
         ? ['kurulum', 'Türkçe çeviri paketi eksik. Tarayıcın bir kez indirecek.', [['İndir', getMtPack]]]
         : ['kurulum', 'Bu tarayıcının kendi çevirmeni yok. Ücretsiz bir çeviri servisi bağla.', [['Servis bağla', () => ask('open', { page: 'ayarlar', section: 'ceviri' })]]],
       hata: m.why === 'bozuk' ? ['sorun', 'Türkçe durdu, kendiliğinden düzelmedi.', RESTART] : ['sorun', ui.started ? 'Türkçe ses durdu.' : 'Türkçe başlatılamadı.', [['Yeniden dene', () => start()], ['Sorun bildir', report]]],

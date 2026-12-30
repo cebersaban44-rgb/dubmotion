@@ -731,6 +731,8 @@ async function doChooseMode() {
   const msg = S.captions;
   if (!langGate(msg)) return;
   if (S.mtMissing) return void tell({ type: 'lang', state: 'ceviri' });
+  // Kendi çeviri modelimiz yalnız İngilizce bilir. Başka dilde servis yoksa nedeni söylenir; yoksa düğme "açık" yazar, hiç Türkçe gelmezdi.
+  if (S.mt === S.mtBase && S.mt?.engine === 'kendi-model' && !isEn()) return void tell({ type: 'lang', state: 'ceviri', lang: SRC.lang, name: nameOf(SRC.lang) });
   const force = msg?.force;
   // Elle yazılmış altyazı → altyazı modu (insan metni, zamanlama 0,1–0,2 sn). Otomatik/canlı daktilo
   // altyazısı ya da altyazı yok → önden ses modu (Whisper'ın noktalı tam cümleleri daha iyi).
