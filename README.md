@@ -13,7 +13,7 @@ Coming soon to the Chrome Web Store · [Report a problem](https://github.com/ceb
 | **Who it's for** | Turkish speakers who want to watch English videos without reading subtitles |
 | **Languages** | English to Turkish. Other source languages are experimental |
 | **Requirements** | Windows, Chrome 138 or later, 6 GB of memory, a capable graphics card |
-| **First run** | About 250 MB of files, downloaded once |
+| **Size** | About 250 MB, the speech models included |
 | **Price and account** | None |
 | **Data that leaves your computer** | The video's audio and text stay there unless you add a cloud service |
 

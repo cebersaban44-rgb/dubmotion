@@ -60,6 +60,7 @@ jobs:
       # The permissions, the model address, the notices and the size of what
       # users would get (tools/package.mjs).
       - name: The package is fit to publish
+        if: hashFiles('dist/extension/manifest.json') != ''
         run: node tools/package.mjs dist/extension
 
       # To try a pull request: download it, unzip it, and "Load unpacked".

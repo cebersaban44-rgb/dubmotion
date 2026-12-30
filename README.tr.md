@@ -13,7 +13,7 @@ Chrome Web Mağazası'nda yakında · [Sorun bildir](https://github.com/cebersab
 | **Kime göre** | İngilizce videoları altyazı okumadan izlemek isteyenlere |
 | **Diller** | İngilizceden Türkçeye. Diğer kaynak diller deneme aşamasında |
 | **Gerekenler** | Windows, Chrome 138 ya da üstü, 6 GB bellek, yeterli bir ekran kartı |
-| **İlk açılış** | Yaklaşık 250 MB dosya bir kez iner |
+| **Boyut** | Ses ve dil modelleri dahil yaklaşık 250 MB |
 | **Ücret ve hesap** | Yok |
 | **Dışarı giden veri** | Bulut servisi eklemezsen videonun sesi ve metni bilgisayarından çıkmaz |
 

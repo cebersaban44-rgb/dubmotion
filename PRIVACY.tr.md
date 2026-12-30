@@ -2,7 +2,7 @@
 
 *English: [PRIVACY.md](PRIVACY.md).*
 
-Son değişiklik: 30 Aralık 2026 (taslak, ilk sürümden önce).
+Son değişiklik: 30 Aralık 2026.
 
 Dubmotion, YouTube videolarını Türkçe seslendiren bir Chrome eklentisidir. Dinleme, çeviri ve konuşma sizin bilgisayarınızda yapılır. Hesap yok, kullanım istatistiği yok, bize ait bir sunucu yok: sizden bize hiçbir şey gelmez. İzlediğiniz şey, ancak kendi anahtarınızla bir bulut servisi bağlarsanız bilgisayarınızdan çıkar.
 
@@ -10,7 +10,6 @@ Dubmotion, YouTube videolarını Türkçe seslendiren bir Chrome eklentisidir. D
 
 | Ne zaman | Ne gider | Nereye |
 |---|---|---|
-| Kurulumda ve yeni paket eklediğinizde | Paketin dosyalarını isteyen bir istek. GitHub, her indirmede olduğu gibi IP adresinizi görür; hangi videoyu izlediğinizi bilemez | GitHub |
 | Chrome'un Türkçe çeviri paketini indiren düğmeye bastığınızda | Paketi Chrome kendisi indirir | Google (Chrome üzerinden) |
 | Altyazısı olan bir videoyu dublajladığınızda | Açık olan YouTube sayfasından o videonun altyazısı istenir; YouTube'un kendi oynatıcısı da aynısını yapar | YouTube |
 | **Yalnız kendi anahtarınızla** | Aşağıdaki tabloya bakın | Bağladığınız servis |
@@ -42,7 +41,7 @@ Aşağıdakilerin hepsi Chrome'un bu eklentiye ayırdığı depoda kalır. YouTu
 - **Anahtarlarınız, şifreli.** Dubmotion'ın kendi sayfaları da yalnız son dört karakteri gösterir. Şifreyi açan değer aynı Chrome profilinde durur; yani anahtarlar ortada düz yazı olarak durmaz, ama bilgisayar hesabınızı yöneten ya da bu profilin kopyasını alan biri yine de ulaşabilir.
 - Kalan hakkı göstermek için **sayaçlar**: her servisi ne kadar kullandığınız.
 - **Dublajladığınız son beş videonun teknik kaydı:** videonun adresi ve adı, söylenenler ve çevirisi, zamanlamalar, hatalar, tarayıcı sürümünüz, belleğiniz ve işlemci sayınız. Kendiliğinden hiçbir yere gönderilmez. Dosya olarak kaydedip paylaşıp paylaşmamaya siz karar verirsiniz. Anahtarlarınız bu kayıtta yer almaz.
-- **İnen paketler.**
+- **Ses ve dil modelleri.** Eklentinin içinde gelir.
 
 Videonun sesi gerektiği sürece bellekte tutulur, kaydedilmez. Dubmotion video, ses ya da dublajı dosya olarak kaydedemez.
 
@@ -55,7 +54,6 @@ Videonun sesi gerektiği sürece bellekte tutulur, kaydedilmez. Dubmotion video,
 | İzin | Neden |
 |---|---|
 | `www.youtube.com` | Kurulumda istenir. Düğmeyi eklemek, dublajladığınız videonun altyazısını ve sesini okumak, orijinal sesi kısmak |
-| `github.com`, `release-assets.githubusercontent.com` | Paketleri indirmek |
 | `api.groq.com`, `api-free.deepl.com`, `api.cloudflare.com` | Yalnız o servisi bağlarken istenir. Servise ulaşmak. Gemini izin gerektirmez |
 | `offscreen` | Türkçe sesi arka planda üretip çalmak |
 | `storage`, `unlimitedStorage` | Ayarlarınızı ve paketleri saklamak |
