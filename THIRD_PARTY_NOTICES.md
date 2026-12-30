@@ -7,7 +7,7 @@ Dubmotion's own code is under MIT or Apache-2.0. Everything below was made by ot
 | What | Version | Used for | License | Source |
 |---|---|---|---|---|
 | ONNX Runtime Web | 1.31.1, and 1.31.0-dev.20260914-8d85527a0 (inside Transformers.js) | Running the speech models | MIT, © Microsoft Corporation. It includes work of others, some under other licenses such as Apache-2.0 and MPL-2.0: see [its notices](https://github.com/microsoft/onnxruntime/blob/v1.31.1/ThirdPartyNotices.txt) | [microsoft/onnxruntime](https://github.com/microsoft/onnxruntime) |
-| Transformers.js | 4.3.2 | Running Whisper and the speaker model | Apache-2.0, © Hugging Face | [huggingface/transformers.js](https://github.com/huggingface/transformers.js) |
+| Transformers.js | 4.3.2 | Preparing the sound for the speaker model; running Whisper, if it is added | Apache-2.0, © Hugging Face | [huggingface/transformers.js](https://github.com/huggingface/transformers.js) |
 | @huggingface/tokenizers | 0.2.0 | Part of Transformers.js | Apache-2.0, © Hugging Face | [huggingface/tokenizers.js](https://github.com/huggingface/tokenizers.js) |
 | @huggingface/jinja | 0.5.13 | Part of Transformers.js | MIT, © 2023 Hugging Face | [huggingface/huggingface.js](https://github.com/huggingface/huggingface.js) |
 | tinyasr engine (`.wasm`) | commit `c2e03f2` (29 December 2026) | Understanding speech, finding the language | Apache-2.0 | [dkaraush/tinyasr](https://github.com/dkaraush/tinyasr) |
@@ -15,11 +15,13 @@ Dubmotion's own code is under MIT or Apache-2.0. Everything below was made by ot
 
 The package itself contains `third-party-notices.txt`, with the full text of these licenses and of ONNX Runtime's notices.
 
-## Downloaded during setup
+## Models
+
+In the version in the Chrome Web Store they are inside the package, except Whisper, which cannot be added there yet. A version built from this repository downloads them during setup ([docs/MODELS.md](docs/MODELS.md)).
 
 | Model | Pack | Used for | License | Source, and what we changed |
 |---|---|---|---|---|
-| **Supertonic 3** and its ten voices | Turkish voice | Speaking Turkish | **BigScience Open RAIL-M** ([full text](licenses/supertonic-3-OpenRAIL-M.txt)). It has use restrictions: see below | [Supertone/supertonic-3](https://huggingface.co/Supertone/supertonic-3), revision `3cadd1e`. Four files were converted from 32-bit to 16-bit numbers. The large pack is unchanged |
+| **Supertonic 3** and its ten voices | Turkish voice | Speaking Turkish | **BigScience Open RAIL-M** ([full text](licenses/supertonic-3-OpenRAIL-M.txt)). It has use restrictions: see below | [Supertone/supertonic-3](https://huggingface.co/Supertone/supertonic-3), revision `3cadd1e`. Four files were converted from 32-bit to 16-bit numbers, and their weights were moved to files of their own (.data). For graphics cards that need 32-bit numbers, the original graphs are added with new addresses for the weights and without the large weights themselves, and with maps we made; the browser widens the 16-bit weights to 32 bits |
 | **tinyasr** en-ru-uk, **tinylid** | Listening | Speech to text, spoken language | Apache-2.0. Trained mainly on [YODAS v3](https://huggingface.co/datasets/espnet/yodas3) (ESPnet), CC BY 3.0 | [dkaraush/tinyasr](https://github.com/dkaraush/tinyasr), commit `c2e03f2`. Unchanged |
 | **Silero VAD** (two copies: one comes with tinyasr) | Helper files, Listening | Finding where somebody speaks | MIT, © 2020-present Silero Team ([text](licenses/silero-vad-MIT.txt)) | [snakers4/silero-vad](https://github.com/snakers4/silero-vad), through [onnx-community](https://huggingface.co/onnx-community/silero-vad). Unchanged |
 | **WeSpeaker** ResNet34-LM | Helper files | Telling speakers apart | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), by the WeSpeaker team | [Wespeaker/wespeaker-voxceleb-resnet34-LM](https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34-LM), made smaller (8-bit) by [onnx-community](https://huggingface.co/onnx-community/wespeaker-voxceleb-resnet34-LM). Unchanged by us |

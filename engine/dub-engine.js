@@ -830,21 +830,25 @@ export class DubEngine {
     return false;
   }
 
+  // Türkçe ses düzeyi = oynatıcı kaydırıcısı. Oynatıcı ya da Chrome sekmesi sessizse 0: klipler sürer ama duyulmaz, ses açılınca Türkçe
+  // videoyla aynı yerdedir. (Türkçe sekmeden değil arka plan belgesinden çalar: sekmenin susturulması ona ulaşmaz, S.tabMuted ile gelir.)
+  setGain(c = this.clock) {
+    const known = c?.sv !== undefined && c?.sv !== null;
+    if (!known && !this.S.tabMuted && this.ttsGainTarget === undefined) return;
+    const g = c?.mut || this.S.tabMuted ? 0 : (known ? c.sv : 1) * (CFG.trGain ?? 1);
+    if (Math.abs(g - (this.ttsGainTarget ?? 1)) <= 0.005) return;
+    this.ttsGainTarget = g;
+    if (this.ttsOut) this.ttsOut.gain.setTargetAtTime(g, this.S.ctx.currentTime, 0.05);
+    if ((this.m.ttsGain = this.m.ttsGain || []).length < 50) this.m.ttsGain.push([+(c?.t ?? 0).toFixed(1), +g.toFixed(2)]);
+  }
+
   onClock(c) {
     const prev = this.clock;
     if (c.atr && c.atr !== this.lastAtr) {
       this.lastAtr = c.atr;
       if ((this.m.audioTrack = this.m.audioTrack || []).length < 10) this.m.audioTrack.push([+(c.t ?? 0).toFixed(1), c.atr]);
     }
-    // Türkçe ses düzeyi = oynatıcı kaydırıcısı (sessizse 0)
-    if (c.sv !== undefined && c.sv !== null) {
-      const g = (c.mut ? 0 : c.sv) * (CFG.trGain ?? 1);
-      if (Math.abs(g - (this.ttsGainTarget ?? 1)) > 0.005) {
-        this.ttsGainTarget = g;
-        if (this.ttsOut) this.ttsOut.gain.setTargetAtTime(g, this.S.ctx.currentTime, 0.05);
-        if ((this.m.ttsGain = this.m.ttsGain || []).length < 50) this.m.ttsGain.push([+(c.t ?? 0).toFixed(1), +g.toFixed(2)]);
-      }
-    }
+    this.setGain(c);
     // Kısma ölçümü: Türkçe çalarken (başı/sonu 0,3 sn hariç) videonun ses düzeyi kullanıcı düzeyinin yarısından
     // yüksekse "kısılmamış" sayılır.
     const p = this.playing;

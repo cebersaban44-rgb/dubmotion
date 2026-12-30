@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://cebersaban44-rgb.github.io/dubmotion/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://cebersaban44-rgb.github.io/dubmotion/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://cebersaban44-rgb.github.io/dubmotion/en/"/>
+  </url>
+  <url>
+    <loc>https://cebersaban44-rgb.github.io/dubmotion/en/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://cebersaban44-rgb.github.io/dubmotion/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://cebersaban44-rgb.github.io/dubmotion/en/"/>
+  </url>
+  <url>
+    <loc>https://cebersaban44-rgb.github.io/dubmotion/gizlilik/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://cebersaban44-rgb.github.io/dubmotion/gizlilik/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://cebersaban44-rgb.github.io/dubmotion/en/privacy/"/>
+  </url>
+  <url>
+    <loc>https://cebersaban44-rgb.github.io/dubmotion/en/privacy/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://cebersaban44-rgb.github.io/dubmotion/gizlilik/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://cebersaban44-rgb.github.io/dubmotion/en/privacy/"/>
+  </url>
+</urlset>

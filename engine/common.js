@@ -6,7 +6,7 @@ export const CFG = {
   tts: {
     // Supertonic 3 (kör dinlemede önceki sesi 7–2 yendi; hatalı kelime 1,1×'te %0,2). Ekran kartı (WebGPU) gerekir.
     engine: 'supertonic',
-    supertonic: { base: '/models/Supertone/supertonic-3', dir: 'onnx_fp16', dir32: 'onnx', precision: 'auto', steps: 8, voices: ['M1', 'M2', 'M3', 'M4', 'M5', 'F1', 'F2', 'F3', 'F4', 'F5'] },
+    supertonic: { base: '/models/Supertone/supertonic-3', dir: 'onnx_fp16d', dir32: 'onnx_buyut', precision: 'auto', steps: 8, voices: ['M1', 'M2', 'M3', 'M4', 'M5', 'F1', 'F2', 'F3', 'F4', 'F5'] },
     device: 'webgpu',
     threads: 4,
   },
@@ -72,14 +72,27 @@ let seq = 0;
 export function rpc(worker, type, payload = {}, transfer = []) {
   const id = ++seq;
   return new Promise((resolve, reject) => {
+    const off = () => (worker.removeEventListener('message', on), worker.removeEventListener('error', fail));
     const on = (e) => {
       if (e.data?.id !== id) return;
-      worker.removeEventListener('message', on);
+      off();
       e.data.ok ? resolve(e.data.result) : reject(new Error(e.data.error));
     };
+    const fail = (e) => (off(), reject(new Error('ÇALIŞAN_HATASI: ' + (e.message || 'kapandı')))); // çalışan açılamadı, çöktü ya da kapatıldı
     worker.addEventListener('message', on);
+    worker.addEventListener('error', fail);
     worker.postMessage({ id, type, ...payload }, transfer);
   });
+}
+// Çalışanı kapatır; ondan yanıt bekleyenler sonsuza dek beklemez.
+export function dropWorker(w) {
+  w?.terminate();
+  w?.dispatchEvent(new Event('error'));
+}
+// Yanıt bu sürede gelmezse hata sayılır (bozulan bir çalışan hata bile vermeyebilir).
+export function within(p, ms, what) {
+  let t = 0;
+  return Promise.race([p, new Promise((_, no) => (t = setTimeout(() => no(new Error('YANIT_YOK: ' + what)), ms)))]).finally(() => clearTimeout(t));
 }
 
 export const LOGS = [];

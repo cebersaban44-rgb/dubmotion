@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://cebersaban44-rgb.github.io/dubmotion/sitemap.xml

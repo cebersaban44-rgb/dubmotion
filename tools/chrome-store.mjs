@@ -85,6 +85,7 @@ if (import.meta.main) {
   };
   try {
     if (cmd !== 'status' && !(cmd === 'submit' && file && version)) throw new Error('usage: chrome-store.mjs status | submit <zip> <version> [--staged]');
+    if ((!json || !publisher || !item) && cmd === 'submit') throw new Error('The store account is not set up here (CWS_SERVICE_ACCOUNT_JSON, CWS_PUBLISHER_ID, CWS_ITEM_ID). Nothing was sent, and the release is not published. Upload the zip by hand in the developer dashboard.');
     if (!json || !publisher || !item) say('The store account is not set up here (CWS_SERVICE_ACCOUNT_JSON, CWS_PUBLISHER_ID, CWS_ITEM_ID). Nothing was sent: upload the zip by hand in the developer dashboard.');
     else {
       const store = await connect({ account: JSON.parse(json), publisher, item });

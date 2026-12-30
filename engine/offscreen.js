@@ -4,7 +4,7 @@
 import './yerel.js';
 import { syllables } from './shorten.js';
 import { onPacks, packGet, packList, packPause, packRemove, requiredReady } from './packs.js';
-import { CFG, LOGS, log, rpc, sleep } from './common.js';
+import { CFG, LOGS, dropWorker, log, rpc, sleep, within } from './common.js';
 import { createCloudMt } from './cloud-mt.js';
 import { createCloudAsr } from './cloud-asr.js';
 import { speakableTr } from './tr-speak.js';
@@ -16,12 +16,21 @@ import { SRC, isEn, setSrc } from './src-lang.js';
 
 let S = null;
 let pagePort = null;
+let pageTab = null; // bağlı sayfanın sekmesi
+const mutedTabs = new Set(); // Chrome'da susturulmuş sekmeler
+function setMuted(tabId, muted) {
+  mutedTabs[muted ? 'add' : 'delete'](tabId);
+  S?.engine?.setGain?.();
+}
 
 // ---------------------------------------------------------------- sayfa (YouTube köprüsü) bağlantısı
 chrome.runtime.onConnect.addListener((port) => {
   if (port.name !== 'dublaj-page') return;
   log('sayfa bağlandı, oturum var mı:', !!S);
   pagePort = port;
+  const tab = port.sender?.tab;
+  pageTab = tab?.id ?? null;
+  if (tab?.mutedInfo) setMuted(tab.id, tab.mutedInfo.muted);
   if (S) {
     S.port = port;
     if (S.native) port.postMessage({ type: 'native-audio' });
@@ -30,7 +39,9 @@ chrome.runtime.onConnect.addListener((port) => {
   port.onMessage.addListener((msg) => onPageMessage(msg));
   port.onDisconnect.addListener(() => {
     if (pagePort === port) pagePort = null;
-    if (S?.port === port) S.port = null;
+    if (S?.port !== port) return;
+    S.port = null;
+    stop(); // sayfa gitti (yenileme, başka siteye geçiş): Türkçe arkasından konuşmasın
   });
 });
 
@@ -47,14 +58,13 @@ function onPageMessage(msg) {
   if (!S) return;
   if (msg.type === 'clock') {
     S.lastClock = msg;
-    if (!msg.ad && msg.vdur) S.ahead?.setDuration(msg.vdur);
     S.engine?.onClock?.(msg);
   } else if (msg.type === 'mt-reload') {
     // dil paketi indirildi: çevirmeni yeniden kur (sonraki cümleler Chrome çevirmeniyle)
     delete M.mt;
     getMt()
       .then((mt) => {
-        if (S) S.mt = S.mt?.setMode ? createCloudMt({ onUse, keys: M.settings?.cloudKeys || {}, mode: S.mt.mode, fallback: mt, log }) : mt; // bulut zinciri korunur, yedeği yenilenir
+        if (S) useMt(mt); // bulut zinciri korunur, yedeği yenilenir
         log('çevirmen yenilendi', mt.engine);
         S?.port?.postMessage({ type: 'mt-status', engine: mt.engine });
       })
@@ -64,10 +74,7 @@ function onPageMessage(msg) {
   } else if (msg.type === 'flags') {
     S.flags = msg.flags || '';
   } else if (msg.type === 'audio') {
-    if (!S.ahead) {
-      S.ahead = new AheadAudio();
-      if (S.lastClock && !S.lastClock.ad && S.lastClock.vdur) S.ahead.setDuration(S.lastClock.vdur);
-    }
+    S.ahead ||= new AheadAudio();
     S.ahead.onMessage(msg);
   } else if (msg.type === 'units' || msg.type === 'no-captions') {
     if (S.changedTo && msg.videoId && msg.videoId !== S.changedTo) return void log('eski videonun yanıtı atıldı', msg.videoId);
@@ -79,7 +86,7 @@ function onPageMessage(msg) {
   } else if (msg.type === 'video-changed') {
     log('video değişti', msg.videoId);
     S.lastClock = null; // önceki videonun saati yeni oturuma taşınmasın
-    S.ahead?.videoChanged();
+    S.ahead?.setVideo(msg.videoId);
     S.videoId = S.changedTo = msg.videoId;
     S.heard = null;
     S.langState = null;
@@ -95,7 +102,7 @@ function onPageMessage(msg) {
     if (msg.lang === 'muzik') S.musicOk = msg.videoId; // müzik videosunda "Yine de dinle": dil kararı yine olağan yoldan
     else if (msg.lang === 'kendi') S.ownOk = msg.videoId; // videonun kendi Türkçe sesi varken "Dubmotion ile dinle"
     else if (msg.lang === 'auto') S.langForce = S.langState = S.heard = null; // "Videonun dili: Otomatik"
-    else S.langForce = { videoId: msg.videoId, lang: msg.lang || 'en' };
+    else if (/^[a-z]{2,3}$/.test(msg.lang || 'en')) S.langForce = { videoId: msg.videoId, lang: msg.lang || 'en' };
     log('kullanıcı seçti', msg.videoId, msg.lang);
     if (S.engine && !['muzik', 'kendi'].includes(msg.lang)) { // dublaj sürerken dil değişti: yeni dille baştan
       S.engine.stop();
@@ -118,36 +125,111 @@ const timed = async (name, fn) => {
   const t0 = performance.now();
   const r = await fn();
   M.loadMs = { ...(M.loadMs || {}), [name]: Math.round(performance.now() - t0) };
+  log('yüklendi:', name, M.loadMs[name], 'ms');
   return r;
 };
 function cached(name, fn) {
-  if (!M[name]) M[name] = timed(name, fn).catch((e) => {
-    delete M[name];
-    throw e;
-  });
+  if (!M[name]) {
+    const p = (M[name] = timed(name, fn).catch((e) => {
+      if (M[name] === p) delete M[name];
+      throw e;
+    }));
+  }
   return M[name];
 }
+// Modeli çalışanına yükler. Olmazsa (hata, çöken çalışan, 2 dk yanıt yok) çalışan kapatılır: yarım model bellekte durmaz, sonraki deneme temiz başlar.
+async function loadIn(w, fn) {
+  try {
+    return await within(fn(w), 120000, 'model yükleme');
+  } catch (e) {
+    dropWorker(w);
+    throw e;
+  }
+}
 const getTts = () =>
-  cached('tts', async () => {
-    const w = new Worker(new URL('./tts.worker.js', import.meta.url), { type: 'module' });
-    let load;
-    try {
-      load = await rpc(w, 'load', CFG.tts);
-      await rpc(w, 'synth', { text: 'Hazır.', voice: CFG.voice, speed: 1 }); // ısınma; ekran kartı sorunları ancak ilk seslendirmede çıkıyor
-    } catch (e) {
-      w.terminate();
-      throw e; // oturum yalnız altyazıyla sürer (start)
-    }
-    // Tipik uzunlukta bir cümleyle de ısıt: oturumun ilk gerçek hazırlığı soğukken 2–7 sn sürüyordu (olağan ~1 sn).
-    await rpc(w, 'synth', { text: 'Bugün size bu konuyu adım adım anlatacağım ve sonunda neden bu kadar önemli olduğunu birlikte göreceğiz.', voice: CFG.voice, speed: 1.1 });
-    return { w, load };
-  });
+  cached('tts', () =>
+    loadIn((M.ttsW = new Worker(new URL('./tts.worker.js', import.meta.url), { type: 'module' })), async (w) => {
+      const load = await rpc(w, 'load', CFG.tts);
+      await rpc(w, 'synth', { text: 'Hazır.', voice: CFG.voice, speed: 1 }); // ısınma; ekran kartı sorunları ancak ilk seslendirmede çıkıyor (oturum o zaman yalnız altyazıyla sürer)
+      // Tipik uzunlukta bir cümleyle de ısıt: oturumun ilk gerçek hazırlığı soğukken 2–7 sn sürüyordu (olağan ~1 sn).
+      await rpc(w, 'synth', { text: 'Bugün size bu konuyu adım adım anlatacağım ve sonunda neden bu kadar önemli olduğunu birlikte göreceğiz.', voice: CFG.voice, speed: 1.1 });
+      return { w, load };
+    }));
+function dropTts(w) {
+  if (M.ttsW === w) delete M.tts;
+  dropWorker(w);
+}
 const getMt = () =>
   cached('mt', async () => {
-    const t = await translator();
+    const t = await within(translator(), 120000, 'çevirmen');
     await Promise.resolve(t.fn('This is a short sentence to warm up the translator.')).catch(() => {}); // ısınma
     return t;
+  }).then((t) => {
+    if (t.engine === 'yok') delete M.mt; // Chrome'un paketi sonradan inebilir: "yok" akılda tutulmaz
+    return t;
   });
+
+// ---------------------------------------------------------------- ses motorunun onarımı
+// Ses motoru video ortasında bozulabilir (ekran kartı sıfırlandı, çalışan çöktü). Art arda 3 cümle üretilemezse ya da motor bozulduğunu kendisi söylerse
+// çalışan kapatılıp oturumda bir kez yeniden kurulur; yine olmazsa izleyene söylenir. (Eskiden her cümle sessizce düşüyor, düğme "açık" yazıyordu.)
+const VOICE_TRIES = 3;
+const synth = (w, p) => within(rpc(w, 'synth', p), 30000, 'seslendirme'); // olağan ~1 sn, soğukken 2–7 sn, ekran kartı doluyken daha uzun
+async function speak(sess, p) {
+  await sess.voiceFix;
+  if (sess.dead) throw new Error('SES_YOK');
+  const w = sess.ttsW;
+  try {
+    const r = await synth(w, p);
+    sess.voiceFails = 0;
+    return r;
+  } catch (e) {
+    if (S !== sess || sess.subsOnly || sess.dead) throw e;
+    if (sess.ttsW === w) {
+      sess.voiceFails = /GPU_KAYIP|YANIT_YOK/.test(e.message) ? VOICE_TRIES : (sess.voiceFails || 0) + 1;
+      if (sess.voiceFails < VOICE_TRIES) throw e;
+      if (sess.voiceFix) giveUp(sess, e);
+      else sess.voiceFix = renewVoice(sess, w, e);
+    }
+    return speak(sess, p); // yenisiyle; yenilenemediyse SES_YOK
+  }
+}
+async function renewVoice(sess, w, why) {
+  log('ses motoru bozuldu, yeniden kuruluyor', why);
+  sess.fixing = true; // düğme "hazırlanıyor" yazar
+  sendBase();
+  dropTts(w);
+  try {
+    sess.ttsW = (await within(getTts(), 45000, 'ses motoru')).w;
+    sess.voiceFails = 0;
+    log('ses motoru yenilendi');
+  } catch (e) {
+    giveUp(sess, e);
+  }
+  sess.fixing = false;
+  sendBase();
+  if (sess.engine) sess.engine.warmAt = sess.engine.contentNow?.() ?? 0; // onarım sırasında düşen cümleler "bilgisayar yavaş" sayılmaz
+}
+function giveUp(sess, why) {
+  if (S !== sess || sess.dead) return;
+  log('onarılamadı', why);
+  sess.dead = true;
+  dropTts(sess.ttsW);
+  M.broken = true; // oturum bitince arka plan belgesi kapanır: yeniden başlatınca bütün modeller baştan yüklenir
+  tell({ type: 'lang', state: 'hata', why: 'bozuk' });
+  save();
+}
+// Oturum dışındaki kısa işler ("Dinle", hız ölçümü): bozuk kalmış motor bir kez yenilenir, yoksa hep aynı hatayı verirdi.
+async function sayNow(p) {
+  const { w } = await getTts();
+  try {
+    return await synth(w, p);
+  } catch (e) {
+    if (S) throw e; // oturumun motorunu oturum onarır
+    dropTts(w);
+    return synth((await getTts()).w, p);
+  }
+}
+
 const asrWorker = (cfg) => async () => {
   const w = new Worker(new URL('./asr.worker.js', import.meta.url), { type: 'module' });
   const info = await rpc(w, 'load', cfg);
@@ -231,27 +313,27 @@ const getWhisper = () => {
 };
 // Hızlı tanıyıcı: tinyasr (8 videoda hata %8,9; ekran kartı istemez, noktalama ve kelime zamanı verir).
 const getFastAsr = () =>
-  cached('fastAsr', async () => {
-    const w = new Worker(new URL('./tiny.worker.js', import.meta.url), { type: 'module' });
-    M.tinyLoad = await rpc(w, 'load', { base: '/models/tinyasr' });
-    w.tiny = true;
-    return w;
-  });
+  cached('fastAsr', () =>
+    loadIn(new Worker(new URL('./tiny.worker.js', import.meta.url), { type: 'module' }), async (w) => {
+      M.tinyLoad = await rpc(w, 'load', { base: '/models/tinyasr' });
+      w.tiny = true;
+      return w;
+    }));
 const getSpk = () =>
-  cached('spk', async () => {
-    const w = new Worker(new URL('./spk.worker.js', import.meta.url), { type: 'module' });
-    await rpc(w, 'load', { model: 'onnx-community/wespeaker-voxceleb-resnet34-LM', dtype: 'q8' });
-    // ısınma: ilk gömme hesaplaması soğukken uzun sürer (oturumun ilk cümlesinin hazırlığını geciktiriyordu)
-    const noise = new Float32Array(16000 * 3).map(() => (Math.random() - 0.5) * 0.02);
-    await rpc(w, 'embed', { audio: noise }).catch(() => {});
-    return { embed: async (pcm) => (await rpc(w, 'embed', { audio: pcm.slice() })).emb };
-  });
+  cached('spk', () =>
+    loadIn(new Worker(new URL('./spk.worker.js', import.meta.url), { type: 'module' }), async (w) => {
+      await rpc(w, 'load', { model: 'onnx-community/wespeaker-voxceleb-resnet34-LM', dtype: 'q8' });
+      // ısınma: ilk gömme hesaplaması soğukken uzun sürer (oturumun ilk cümlesinin hazırlığını geciktiriyordu)
+      const noise = new Float32Array(16000 * 3).map(() => (Math.random() - 0.5) * 0.02);
+      await rpc(w, 'embed', { audio: noise }).catch(() => {});
+      return { embed: async (pcm) => (await rpc(w, 'embed', { audio: pcm.slice() })).emb };
+    }));
 const getVadFile = () =>
-  cached('vadFile', async () => {
-    const w = new Worker(new URL('./vad.worker.js', import.meta.url), { type: 'module' });
-    await rpc(w, 'load');
-    return w;
-  });
+  cached('vadFile', () =>
+    loadIn(new Worker(new URL('./vad.worker.js', import.meta.url), { type: 'module' }), async (w) => {
+      await rpc(w, 'load');
+      return w;
+    }));
 
 // Bulut kullanımı servis çalışanına toplu bildirilir (kalan hak göstergesi için kalıcı sayaç orada)
 let useBuf = [];
@@ -265,7 +347,7 @@ function onUse(x) {
 }
 
 // "Orijinal ses: Kapalı" → cümle aralarında da sessiz; öteki düzeylerde aralarda tam ses
-const sendBase = () => S?.port?.postMessage({ type: 'duck-base', base: M.settings?.origLevel === 'kapali' && !S.subsOnly ? 0 : 1 });
+const sendBase = () => S?.port?.postMessage({ type: 'duck-base', base: M.settings?.origLevel === 'kapali' && !S.subsOnly && !S.fixing ? 0 : 1 });
 
 // Biçim: 'ses' | 'ikisi' (ses ve altyazı) | 'altyazi' (yalnız altyazı). Oturum sürerken de değişir: hazır cümleler yeni biçimle yeniden hazırlanır.
 const viewOf = (st) => st?.view || 'ses';
@@ -287,6 +369,30 @@ async function setSubsOnly(why) { // why: null | 'secim' | 'cihaz'
   if (why) tell({ type: 'lang', state: 'yalniz-altyazi', why });
 }
 
+// Oturumun çevirmeni: servis bağlı ve açıksa bulut zinciri (yedeği cihazdaki çevirmen), değilse yalnız cihazdaki. Eski zincir kapatılır.
+function useMt(base) {
+  const ck = M.settings?.cloudOn !== false ? M.settings?.cloudKeys || {} : {};
+  const old = S.mt;
+  S.mtBase = base;
+  S.mt = Object.values(ck).some(Boolean) ? createCloudMt({ onUse, keys: ck, mode: old?.mode || S.engine?.kindOf, fallback: base, log }) : base;
+  old?.close?.();
+  S.mt.setTitle?.(S.captions?.title || '');
+  if (S.mt !== base) log('bulut çeviri zinciri', S.mt.providers);
+  const missing = base.engine === 'yok' && S.mt === base; // Chrome'un paketi inmemiş ve servis yok: dil ve müzik kontrolünden sonra söylenir
+  if (missing && !S.mtMissing && S.engine) restart();
+  S.mtMissing = missing;
+}
+// Süren videoda karar baştan verilir (bir şey artık mümkün değilse nedeni sayfada söylenir)
+function restart() {
+  setTimeout(() => {
+    if (!S?.engine) return;
+    S.engine.stop();
+    S.engine = null;
+    S.langState = null;
+    chooseMode();
+  }, 0);
+}
+
 function applySettings(st) {
   M.settings = st;
   CFG.trGain = Math.max(0, Math.min(1.5, (st.trLevel ?? 100) / 100));
@@ -299,8 +405,21 @@ function applySettings(st) {
   const sig = JSON.stringify([ck.groq, ck.cloudflare]);
   if (sig !== M.cloudAsrSig) {
     M.cloudAsrSig = sig;
+    const old = M.cloudAsr;
     M.cloudAsr = ck.groq || ck.cloudflare ? createCloudAsr({ keys: ck, log, onUse }) : null;
     if (M.cloudAsr) log('bulut tanıma zinciri', M.cloudAsr.providers);
+    // Dublaj sürerken servis kapatıldıysa ya da anahtar silindiyse ses o anda gitmez olur. (Eski hata: süren oturum
+    // eski anahtarlarla göndermeyi sürdürüyordu; ayar sayfası ise "şu an çıkmıyor" diyordu.)
+    old?.close();
+    if (old && S?.engine?.aheadTr?.asrW === old) {
+      if (isEn() || LOCAL_ASR.includes(SRC.lang)) S.engine.aheadTr.onCloudMiss?.(3); // bilgisayardaki tanıyıcıya döner
+      else restart(); // bu dil bilgisayarda dinlenemiyor: nedeni kullanıcıya söylenir
+    }
+  }
+  const mtSig = JSON.stringify([ck.groq, ck.deepl, ck.gemini, ck.cloudflare, ck.openrouter]);
+  if (mtSig !== M.cloudMtSig) {
+    M.cloudMtSig = mtSig;
+    if (S?.mtBase) useMt(S.mtBase);
   }
   if (S?.ready) setSubsOnly(viewOf(st) === 'altyazi' ? 'secim' : S.subsOnly === 'cihaz' ? 'cihaz' : null).catch((e) => log('biçim değişmedi', e));
 }
@@ -323,6 +442,7 @@ async function preload() {
     M.preloadDone = true;
   } catch (e) {
     log('önceden yükleme hatası', e);
+    M.preloading = false; // sonraki açılışta yeniden denensin
   }
 }
 
@@ -333,15 +453,25 @@ async function translator() {
   if ('Translator' in self) {
     const avail = await Translator.availability({ sourceLanguage: 'en', targetLanguage: 'tr' });
     if (avail === 'available') {
-      const tr = await Translator.create({ sourceLanguage: 'en', targetLanguage: 'tr' });
-      // Başka kaynak dil: Chrome o dilin paketini indirmişse kullanılır (indirme kullanıcı tıklaması ister); yoksa hata → bulut şart.
-      const others = {};
-      const other = (l) =>
-        (others[l] ??= Translator.availability({ sourceLanguage: l, targetLanguage: 'tr' }).then((a) => {
+      // Dil başına bir çevirmen. Başka kaynak dil: Chrome o dilin paketini indirmişse kullanılır (indirme kullanıcı tıklaması ister); yoksa hata → bulut şart.
+      const made = {};
+      const get = (l) =>
+        (made[l] ??= Translator.availability({ sourceLanguage: l, targetLanguage: 'tr' }).then((a) => {
           if (a !== 'available') throw new Error(`Chrome çevirmeninde ${l}→tr paketi yok (${a})`);
           return Translator.create({ sourceLanguage: l, targetLanguage: 'tr' });
         }));
-      base = { engine: 'chrome-translator', fn: (t) => (isEn() ? tr.translate(t) : other(SRC.lang).then((x) => x.translate(t))) };
+      // Kurulamayan ya da sonradan bozulan çevirmen akılda tutulmaz: o cümle bir kez de yenisiyle denenir.
+      const run = async (l, t) => {
+        const p = get(l);
+        try {
+          return await (await p).translate(t);
+        } catch (e) {
+          if (made[l] === p) delete made[l];
+          throw e;
+        }
+      };
+      await get('en');
+      base = { engine: 'chrome-translator', fn: (t) => run(isEn() ? 'en' : SRC.lang, t).catch(() => run(isEn() ? 'en' : SRC.lang, t)) };
     } else log('Translator durumu:', avail);
   }
   base ||= { engine: 'yok', fn: async () => { throw new Error('CEVIRI_YOK'); } }; // Chrome'un çeviri paketi inmemiş
@@ -387,7 +517,7 @@ async function startAheadMode(msg, reason) {
   e.kindOf = 'ahead';
   S.engine = e;
   S.mt?.setMode?.('ahead');
-  S.mt?.setTitle?.(msg?.title || S.info?.title || ''); // konu → terim (gönderim v2)
+  S.mt?.setTitle?.(msg?.title || ''); // konu → terim (gönderim v2)
   if (S.lastClock) e.onClock(S.lastClock);
   const tr = new AheadTranscriber(S, S.ahead, {
     vadW,
@@ -426,6 +556,16 @@ async function startAheadMode(msg, reason) {
       onWhisperReady((w) => S?.engine === e && tr.useWhisper(w, CFG.aheadAsr.model));
       whisperLoop();
     };
+  // Tanıma çalışanı bozulduysa: art arda 3 hatada önce Whisper bırakılır, hızlı tanıyıcıyla sürer; o da olmuyorsa izleyene söylenir.
+  tr.onFail = (run, why) => {
+    if (S?.engine !== e || (run < 3 && !/YANIT_YOK/.test(why?.message))) return;
+    const w = tr.asrW;
+    if (!w || w.transcribe || !tr.fastW) return run < 3 ? undefined : giveUp(S, why);
+    log('Whisper bırakıldı', why);
+    if (M.whisperW === w) M.whisperW = null;
+    dropWorker(w);
+    Object.assign(tr, { asrW: null, whisper: false, fails: 0 });
+  };
   if (!fastW) fastP.then((w) => w && S?.engine === e && (tr.fastW = w));
   const origSeek = e.onSeek.bind(e);
   e.onSeek = (t, real) => {
@@ -441,7 +581,7 @@ async function startAheadMode(msg, reason) {
   e.summary = () => {
     const sm = origSummary();
     const st = (a) => (a.length ? { n: a.length, median: +[...a].sort((x, y) => x - y)[Math.floor(a.length / 2)].toFixed(2), min: +Math.min(...a).toFixed(2) } : null);
-    sm.ahead = { asr: tr.asrName || CFG.aheadAsr.model, cloudAsr: cloudAsr ? { ...cloudAsr.stats, wins: tr.m.cloudWins || 0, miss: tr.m.cloudMiss || 0, localFallback: !!tr.localFallback } : null, fastLoadMs: S.fastLoadMs, wait: tr.m.wait, fastAsr: tr.fastW ? (tr.fastW.tiny ? 'tinyasr' : 'moonshine') : null, tinyLoad: M.tinyLoad || null, fastWins: tr.m.fastWins, yielded: tr.m.yielded, costW: tr.costW ? +tr.costW.toFixed(1) : null, costF: tr.costF ? +tr.costF.toFixed(1) : null, splits: tr.m.splits, urgentCloses: tr.m.urgentCloses || 0, keptWords: tr.m.keptWords || 0, staleWords: tr.m.staleWords || 0, noBackAudio: tr.m.noBackAudio || 0, backFills: tr.m.backFills || 0, punct: { n: tr.m.punctN || 0, ms: st(tr.m.punctMs || []), err: tr.m.punctErr || null }, whisperDeferredS: M.whisperDeferred ? +(M.whisperDeferred * 0.3).toFixed(1) : 0, whisperAborted: M.whisperAborted || 0, whisperAt: tr.m.whisperFrom, wordLog: tr.m.wordLog, trace: tr.m.trace, windows: tr.m.windows, segs: tr.m.segs, units: tr.m.units, asrMs: st(tr.m.asrMs), vadMs: st(tr.m.vadMs), unitLeadS: st(tr.m.leadS), decodeMs: st(S.ahead.decodeMs), receivedS: +S.ahead.received.toFixed(1), vdur: S.ahead.want || null, streams: [...S.ahead.streams.values()].map((x) => ({ sid: x.sid, duration: x.duration, chunks: x.chunks.length, old: !!x.old })) };
+    sm.ahead = { asr: tr.asrName || CFG.aheadAsr.model, cloudAsr: cloudAsr ? { ...cloudAsr.stats, wins: tr.m.cloudWins || 0, miss: tr.m.cloudMiss || 0, localFallback: !!tr.localFallback } : null, fastLoadMs: S.fastLoadMs, wait: tr.m.wait, fastAsr: tr.fastW ? (tr.fastW.tiny ? 'tinyasr' : 'moonshine') : null, tinyLoad: M.tinyLoad || null, fastWins: tr.m.fastWins, yielded: tr.m.yielded, costW: tr.costW ? +tr.costW.toFixed(1) : null, costF: tr.costF ? +tr.costF.toFixed(1) : null, splits: tr.m.splits, urgentCloses: tr.m.urgentCloses || 0, keptWords: tr.m.keptWords || 0, staleWords: tr.m.staleWords || 0, noBackAudio: tr.m.noBackAudio || 0, backFills: tr.m.backFills || 0, punct: { n: tr.m.punctN || 0, ms: st(tr.m.punctMs || []), err: tr.m.punctErr || null }, whisperDeferredS: M.whisperDeferred ? +(M.whisperDeferred * 0.3).toFixed(1) : 0, whisperAborted: M.whisperAborted || 0, whisperAt: tr.m.whisperFrom, wordLog: tr.m.wordLog, trace: tr.m.trace, windows: tr.m.windows, segs: tr.m.segs, units: tr.m.units, asrMs: st(tr.m.asrMs), vadMs: st(tr.m.vadMs), unitLeadS: st(tr.m.leadS), decodeMs: st(S.ahead.decodeMs), receivedS: +S.ahead.received.toFixed(1), vdur: S.lastClock?.vdur || null, vid: S.ahead.vid, streams: [...S.ahead.streams.values()].map((x) => ({ sid: x.sid, duration: x.duration, chunks: x.chunks.length })) };
     return sm;
   };
   tr.run();
@@ -566,7 +706,7 @@ async function doChooseMode() {
     e.kindOf = 'captions';
     S.engine = e;
     S.mt?.setMode?.('captions');
-    S.mt?.setTitle?.(msg?.title || S.info?.title || ''); // konu → terim (gönderim v2)
+    S.mt?.setTitle?.(msg?.title || ''); // konu → terim (gönderim v2)
     if (S.lastClock) e.onClock(S.lastClock);
   } else {
     // Ses henüz gelmedi (reklam, yavaş bağlantı) ya da altyazı ilk denemede alınamadı: vazgeçilmez, yeniden bakılır; altyazıyı köprü de yeniden
@@ -584,7 +724,7 @@ async function doChooseMode() {
     return;
   }
   S.mt?.setMode?.(S.engine.kindOf);
-  S.mt?.setTitle?.(msg?.title || S.info?.title || ''); // konu → terim (gönderim v2)
+  S.mt?.setTitle?.(msg?.title || ''); // konu → terim (gönderim v2)
   S.modes.push({ mode: S.engine.kindOf, at: Math.round((Date.now() - S.started) / 1000), videoId: msg?.videoId });
   S.history.push(S.engine);
 }
@@ -592,8 +732,10 @@ async function doChooseMode() {
 // ---------------------------------------------------------------- oturum
 async function start(info) {
   if (S) await stop();
+  LOGS.length = 0; // önceki videoların adları yeni kayda taşınmasın
   const t0 = performance.now();
-  S = { info, started: Date.now(), port: pagePort, workers: [], engine: null, history: [], modes: [], captions: null, captionsWaiters: [], ready: false };
+  S = { info, started: Date.now(), port: pagePort, workers: [], engine: null, history: [], modes: [], captions: null, captionsWaiters: [], ready: false, get tabMuted() { return mutedTabs.has(pageTab); } };
+  const sess = S;
   try {
     Object.assign(S, openOutput());
     if (S.ctx.state === 'suspended') await Promise.race([S.ctx.resume(), sleep(500)]);
@@ -602,7 +744,6 @@ async function start(info) {
     S.port?.postMessage({ type: 'native-audio' });
     S.stateTimer = setInterval(postState, 250);
     // Bekçi: hazırlık 45 sn'de bitmezse kullanıcı sonsuza dek "Hazırlanıyor" görmesin; neyin beklediği tanı kaydına yazılır.
-    const sess = S;
     S.boot = { ses: false, ceviri: false };
     S.bootTimer = setTimeout(() => {
       if (S !== sess || S.ready) return;
@@ -623,21 +764,16 @@ async function start(info) {
           }),
       getMt().then((x) => ((sess.boot.ceviri = true), x)),
     ]);
+    if (S !== sess) return; // yükleme sürerken kapatıldı ya da yeniden başlatıldı
     const { w: ttsW, load: ttsLoad } = voice || {};
     S.ttsW = ttsW || null;
     S.ducker = null;
     await setSubsOnly(subs);
     // Bulut çeviri zinciri: anahtar varsa her oturumda yeni zincir (önbellek ve sayaçlar oturuma özel); yoksa cihazdaki çevirmen.
-    const ck = M.settings?.cloudKeys || {};
-    if (mt.engine === 'yok') {
-      delete M.mt; // paket inince yeniden kurulsun
-      S.mtMissing = M.settings?.cloudOn === false || !Object.values(ck).some(Boolean); // dil ve müzik kontrolünden sonra söylenir
-    }
-    S.mt = M.settings?.cloudOn !== false && Object.values(ck).some(Boolean) ? createCloudMt({ onUse, keys: ck, fallback: mt, log }) : mt;
-    if (S.mt !== mt) log('bulut çeviri zinciri', S.mt.providers);
+    useMt(mt);
     // Ses motoruna giden metin okunduğu gibi yazılır: sayı, yüzde, saat, kısaltma. Ölçüm: ham metinde
     // Supertonic 8 cümleden 3'ünü yanlış okudu ("%74'ü" → "134'ü", "3,5" → "305", "vb." → "ve beşim"), düzenlenince 0.
-    S.synth = async (text, speed, v = CFG.voice) => (S.subsOnly ? silentClip(text, speed) : rpc(S.ttsW, 'synth', { text: speakableTr(text), voice: v, speed }));
+    S.synth = async (text, speed, v = CFG.voice) => (sess.subsOnly ? silentClip(text, speed) : speak(sess, { text: speakableTr(text), voice: v, speed }));
     getSpk()
       .then((sp) => S && (S.embed = sp.embed))
       .catch(() => {});
@@ -647,6 +783,7 @@ async function start(info) {
     // tıkla indirilebilir (indirme yalnızca kullanıcı tıklamasıyla başlatılabiliyor).
     S.port?.postMessage({ type: 'mt-status', engine: S.mt !== mt ? 'bulut' : mt.engine }); // servis bağlıyken Chrome'un paketi yalnız yedektir
     await waitCaptions(3000);
+    if (S !== sess) return;
     S.ready = true;
     await chooseMode();
     preload(); // sayfa açılışında başlamadıysa kalan modelleri (Whisper, Hy-MT3) sırayla yükle
@@ -658,6 +795,7 @@ async function start(info) {
       if (pm && S.memLog.length < 240) S.memLog.push([Math.round((Date.now() - S.started) / 1000), Math.round(pm.usedJSHeapSize / 1048576)]);
     }, 30000);
   } catch (e) {
+    if (S !== sess) return;
     log('başlatılamadı', e);
     tell({ type: 'lang', state: /GPU_YOK|FP32_YOK|WebGPU|adapter/i.test(String(e)) ? 'cihaz' : 'hata' }); // kullanıcı sessiz bir düğmeyle kalmasın
     save();
@@ -671,7 +809,7 @@ function summary() {
     seconds: Math.round((Date.now() - S.started) / 1000),
     load: S.load,
     // Anahtarların kendisi hiçbir kayda yazılmaz; yalnız hangi servisin bağlı olduğu (tanı kaydı kullanıcı tarafından paylaşılabiliyor).
-    settings: { ...M.settings, cloudKeys: Object.keys(M.settings?.cloudKeys || {}).filter((k) => M.settings.cloudKeys[k]) },
+    settings: { ...M.settings, cloudKeys: Object.keys(M.settings?.cloudKeys || {}).filter((k) => M.settings.cloudKeys[k]), autoChannels: (M.settings?.autoChannels || []).length }, // kanal adları yazılmaz, yalnız sayısı
     asr: M.asrInfo,
     mt: S.mt?.stats ? { engine: S.mt.engine, ...S.mt.stats, msMedian: S.mt.stats.ms ? [...S.mt.stats.ms].sort((a, b) => a - b)[S.mt.stats.ms.length >> 1] : undefined, ms: undefined } : { engine: S.mt?.engine },
     modes: S.modes,
@@ -699,7 +837,7 @@ function diagOf(sm) {
 }
 
 async function save() {
-  if (!S) return;
+  if (!S || S.forgotten) return; // kullanıcı kaydı sildi: süren oturum onu geri getirmesin
   let sm = null;
   try {
     sm = summary();
@@ -714,14 +852,14 @@ function postState() {
   const e = S?.engine;
   if (!e) return;
   // Bilgisayar yetişemiyorsa söyle (oturumda bir kez): ısındıktan sonra, son 90 sn'de 5 cümle hazırlanamadığı için düştüyse
-  if (!S.slowTold && !S.subsOnly && e.m?.fates && Date.now() - (e.bornAt ||= Date.now()) > 75000) {
+  if (!S.slowTold && !S.subsOnly && !S.fixing && e.m?.fates && Date.now() - (e.bornAt ||= Date.now()) > 75000) {
     const now = e.contentNow?.() ?? 0;
     let n = 0;
     for (const f of e.m.fates.values()) if (['hazır değil', 'yetişmedi'].includes(f.why) && now - f.at < 90 && f.at > (e.warmAt ??= now)) n++;
     if (n >= 5) (S.slowTold = true), tell({ type: 'lang', state: 'yavas' });
   }
   if (e.clock?.ad && !e.m?.starts?.length) e.bornAt = Date.now(); // reklam süresi hazırlıktan sayılmaz (düğme reklamda "açık" yazıyordu)
-  const st = S.subsOnly ? 'altyazi' : e.hold?.phase !== 'holding' && (e.m?.starts?.length || Date.now() - (e.bornAt ||= Date.now()) > 15000) ? 'acik' : 'hazirlaniyor';
+  const st = S.subsOnly ? 'altyazi' : S.fixing ? 'hazirlaniyor' : e.hold?.phase !== 'holding' && (e.m?.starts?.length || (e.hold?.phase === 'done' && e.clock?.paused) || Date.now() - (e.bornAt ||= Date.now()) > 15000) ? 'acik' : 'hazirlaniyor';
   if (st === e.sentState) return;
   e.sentState = st;
   S.port?.postMessage({ type: 'state', state: st });
@@ -732,9 +870,8 @@ function postState() {
 let demoCtx = null;
 async function demo({ text, voice }) {
   if (S?.engine) return { ok: false, error: 'oturum' };
-  const { w } = await getTts();
   const v = /^[MF][1-5]$/.test(voice || '') ? (voice[0] === 'M' ? 'erkek_' : 'kadin_') + voice : CFG.voice;
-  const x = await rpc(w, 'synth', { text: speakableTr(String(text || 'Merhaba, ben Dubmotion. Artık videoları Türkçe dinleyebilirsin.').slice(0, 200)), voice: v, speed: 1 });
+  const x = await sayNow({ text: speakableTr(String(text || 'Merhaba, ben Dubmotion. Artık videoları Türkçe dinleyebilirsin.').slice(0, 200)), voice: v, speed: 1 });
   demoCtx ||= new AudioContext();
   if (demoCtx.state === 'suspended') await demoCtx.resume();
   demo.src?.stop();
@@ -749,11 +886,11 @@ async function demo({ text, voice }) {
 }
 
 async function bench() {
-  const { w, load } = await getTts();
+  const { load } = await getTts();
   if (load.engine !== 'supertonic') return { speed: null };
   const r = [];
   for (const text of ['Merhaba, bu kısa bir hız denemesi.', 'Beynimiz geceleri kapanmaz, tam tersine gün boyunca öğrendiklerimizi düzene sokar.', 'Şimdi bunun nasıl çalıştığına birlikte bakalım.']) {
-    const x = await rpc(w, 'synth', { text, voice: CFG.voice, speed: 1 });
+    const x = await sayNow({ text, voice: CFG.voice, speed: 1 });
     r.push(x.ms.total / 1000 / (x.audio.length / x.sr));
   }
   return { speed: +r.sort((a, b) => a - b)[1].toFixed(3), precision: load.precision };
@@ -770,7 +907,10 @@ const armIdle = () => {
 };
 armIdle();
 
-async function stop() {
+// Durdurma tektir: sayfanın gitmesi ile "kapat" aynı anda gelebilir; ikincisi yeni başlayan oturumu kapatmasın.
+let stopping = null;
+const stop = () => (stopping ||= endSession().finally(() => (stopping = null)));
+async function endSession() {
   if (!S) return;
   armIdle();
   clearInterval(S.stateTimer);
@@ -779,18 +919,23 @@ async function stop() {
   await save();
   clearInterval(S.saveTimer);
   clearInterval(S.memTimer);
-  await S.ctx?.close();
+  await S.ctx?.close().catch(() => {});
   S.workers.forEach((w) => w.terminate());
   S = null;
   log('dublaj durdu');
 }
 
 chrome.runtime.onMessage.addListener((msg, _s, reply) => {
-  if (msg.target !== 'offscreen') return;
+  if (msg.target !== 'offscreen' || (_s.tab && !(_s.url || '').startsWith(chrome.runtime.getURL('')))) return; // yalnız eklentinin kendisi
   if (msg.settings) applySettings(msg.settings);
   if (msg.type === 'start') start(msg.info);
   if (msg.type === 'preload') preload();
-  if (msg.type === 'stop') stop();
+  if (msg.type === 'stop') stop().then(() => M.broken && !S && ((M.broken = false), chrome.runtime.sendMessage({ target: 'sw', type: 'idle' }).catch(() => {}))); // onarılamadı: belge kapanır, sonraki başlatma tertemiz
+  if (msg.type === 'tab-muted') setMuted(msg.tabId, !!msg.muted);
+  if (msg.type === 'forget') {
+    LOGS.length = 0;
+    if (S) S.forgotten = true;
+  }
   // Paketler: indirme, duraklatma, kaldırma (ilk açılış ve ayarlar)
   const P = { packs: () => packList(), 'pack-get': () => packGet(msg.ids), 'pack-pause': () => packPause(), 'pack-resume': () => packGet([]), 'pack-remove': () => (S?.engine ? { ok: false, error: 'oturum' } : packRemove(msg.id)), ready: () => requiredReady(msg.mode), demo: () => demo(msg) }[msg.type];
   if (P) {

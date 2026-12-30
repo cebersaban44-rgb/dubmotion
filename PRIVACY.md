@@ -4,7 +4,7 @@
 
 Last changed: 30 December 2026.
 
-Dubmotion is a Chrome extension that dubs YouTube videos into Turkish. It listens, translates and speaks on your own computer. There is no account, no usage statistics and no server of ours: we receive nothing from you. What you watch leaves your computer only if you connect a cloud service with your own key.
+Dubmotion is a Chrome extension that dubs YouTube videos into Turkish. It listens, translates and speaks on your own computer. There is no account, no usage statistics and no server of ours: we receive nothing from you unless you write to us. What you watch leaves your computer only if you connect a cloud service with your own key.
 
 ## When Dubmotion goes online
 
@@ -13,7 +13,9 @@ Dubmotion is a Chrome extension that dubs YouTube videos into Turkish. It listen
 | When you press the button that gets Chrome's Turkish translation pack | Chrome downloads the pack itself | Google, by Chrome |
 | When you dub a video that has captions | A request for that video's captions, from the YouTube page you have open, like the one YouTube's own player makes | YouTube |
 | **Only with your own key** | See the next table | The service you connected |
-| When you choose **Send on GitHub** in **Report a problem** | The text you see in the form. Nothing is sent until you press **Create** on GitHub. Reports there are public | GitHub |
+| When you choose **Send on GitHub** in **Report a problem** | The text you see in the form. It reaches GitHub when the form opens, and becomes public when you press **Create** there | GitHub |
+| When you choose **Send by email** there | A message opens in your own e-mail app. In it are what went wrong, your note, the video's address if you left it in the form, the versions of Dubmotion and Chrome, and your graphics card and memory. You read it, change it if you like, and send it yourself | Us, once you send it. We then also see your e-mail address |
+| When you remove Dubmotion (from version 1.0.1) | Chrome opens a page of ours, where you can say what went wrong if you like. Its address contains the version number of Dubmotion and nothing else. The page sends nothing by itself | GitHub, which hosts the page and, like any website, sees your IP address |
 
 It makes no other connections.
 
@@ -40,14 +42,15 @@ Everything below stays in Chrome's storage for this extension. Web pages, YouTub
 - **Your settings**, the names of the channels you chose to dub always, and when you agreed to use each service.
 - **Your keys, encrypted.** Dubmotion's own pages show only the last four characters. What unlocks them is in the same Chrome profile, so they are not lying around as plain text, but somebody who controls your computer account or has a copy of that profile could still get them.
 - **Counters** of how much of each service you used, to show the time left.
-- **A technical log of the last five videos you dubbed:** the video's address and title, what was said and its translation, timings, errors, and your browser version, memory and processor count. It is never sent by itself. You can save it as a file and decide whether to share it. Your keys are not part of it.
+- **A technical log of the last five videos you dubbed:** the video's address and title, what was said and its translation, timings, errors, and your browser version, memory and processor count. It is never sent by itself. If you add it to a report, it is saved on your computer as a file, and it goes out only if you attach that file yourself. Your keys are not part of it.
+- **Small notes for the pages:** which hints and which news you have already seen.
 - **The speech models**, which come inside the extension.
 
 The video's sound is held in memory while it is needed and is not saved. Dubmotion cannot save or export videos, sound or the dubbing.
 
 ## Deleting it
 
-**Settings › Privacy and storage** has a button for each: delete the technical log, delete the service keys, reset the settings (your channels too). **Remove Dubmotion** there, or removing the extension in Chrome, deletes everything, the packs included.
+**Settings › Privacy and storage** has a button for each: delete the technical log, delete the service keys, reset the settings (your channels too). **Remove Dubmotion** there, or removing the extension in Chrome, deletes everything, the speech models included. Chrome's own translation pack stays in Chrome.
 
 ## Why it asks for these permissions
 
@@ -59,8 +62,8 @@ The video's sound is held in memory while it is needed and is not saved. Dubmoti
 | `storage`, `unlimitedStorage` | To keep your settings and the packs |
 | `system.memory` | To check whether your computer has enough memory |
 
-Dubmotion's use of information follows the [Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq), including the Limited Use requirements. We do not sell data, use it for advertising, or let people read it: we never have it.
+Dubmotion's use of information follows the [Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq), including the Limited Use requirements. We do not sell data, use it for advertising, or let people read it: Dubmotion never gives it to us. What you send us by e-mail we use only to answer you and to fix the problem.
 
 ## Changes and questions
 
-Changes to this text are listed in the [changelog](CHANGELOG.md), and its [history](https://github.com/cebersaban44-rgb/dubmotion/commits/main/PRIVACY.md) is public. Questions go to [Discussions](https://github.com/cebersaban44-rgb/dubmotion/discussions/categories/q-a); for something private, use [the private report form](https://github.com/cebersaban44-rgb/dubmotion/security/advisories/new).
+Changes to this text are listed in the [changelog](CHANGELOG.md), and its [history](https://github.com/cebersaban44-rgb/dubmotion/commits/main/PRIVACY.md) is public. Questions go to [Discussions](https://github.com/cebersaban44-rgb/dubmotion/discussions/categories/q-a); for something private, write to cebersaban44@gmail.com.

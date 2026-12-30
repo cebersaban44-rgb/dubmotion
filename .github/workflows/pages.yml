@@ -1,0 +1,71 @@
+# Publishes site/ as the project's website, on every merge into main that
+# changes it: https://cebersaban44-rgb.github.io/dubmotion/
+#
+# The files are published as they are; nothing is built. The page that opens
+# after somebody removes the extension is there too (SITE in extension/sw.js),
+# so the addresses must not change. tests/links.test.mjs watches over that.
+#
+# Set up once: Settings › Pages › Build and deployment › Source: GitHub
+# Actions. Without it the Deploy job fails and says so.
+#
+# "Run workflow" publishes the site of main again.
+name: Website
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One at a time. A newer push waits: a deployment is never cut off halfway.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check and pack
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      # Neither needs anything installed.
+      - name: Nothing private in the repository
+        run: node tools/check-public.mjs
+
+      - name: No broken links
+        run: node --test tests/links.test.mjs
+
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: site
+
+  deploy:
+    name: Deploy
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Only this job may change the website.
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

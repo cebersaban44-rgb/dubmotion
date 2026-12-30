@@ -78,15 +78,23 @@ async function ramGB() {
   }
 }
 
-async function ensureOffscreen() {
+// Aynı anda gelen istekler tek açılışı bekler. (Hata: Chrome yeni açılınca sayfa motoru önden yüklerken kullanıcı hemen basarsa ikinci
+// istek "Only a single offscreen document" alıyor, "Türkçe başlatılamadı" çıkıyordu.)
+let opening = null;
+const ensureOffscreen = () => (opening ||= openOffscreen().finally(() => (opening = null)));
+async function openOffscreen() {
   const ctxs = await chrome.runtime.getContexts({ contextTypes: ['OFFSCREEN_DOCUMENT'] });
   if (ctxs.length) return;
   const ready = new Promise((r) => (readyResolve = r));
-  await chrome.offscreen.createDocument({
-    url: 'offscreen.html',
-    reasons: ['AUDIO_PLAYBACK', 'WORKERS'],
-    justification: 'Türkçe sesi cihaz üzerinde üretip videoyla aynı anda çalmak',
-  });
+  try {
+    await chrome.offscreen.createDocument({
+      url: 'offscreen.html',
+      reasons: ['AUDIO_PLAYBACK', 'WORKERS'],
+      justification: 'Türkçe sesi cihaz üzerinde üretip videoyla aynı anda çalmak',
+    });
+  } catch (e) {
+    if (!/single offscreen/i.test(e?.message || '')) throw e; // uyuyup uyanan servis çalışanı: önceki açılış hâlâ sürüyor
+  }
   await Promise.race([ready, new Promise((r) => setTimeout(r, 3000))]);
 }
 const toOff = (m) => chrome.runtime.sendMessage({ target: 'offscreen', ...m }).catch(() => null);
@@ -97,6 +105,16 @@ const toUi = (m) => chrome.runtime.sendMessage({ target: 'ui', ...m }).catch(() 
 // Aç-kapa yarışı: başlatma birkaç adımdır; arada "kapat" gelirse yarım kalan başlatma sürmez (eskiden 8 sn sonra kendiliğinden başlıyordu).
 const wanted = new Map(); // sekme → son başlatma isteği
 let startSeq = 0;
+// Teknik kayda yalnız videonun adresi girer: arama sözü, oynatma listesi gibi ekler çıkarılır.
+const videoUrl = (u) => {
+  try {
+    const x = new URL(u);
+    const v = x.searchParams.get('v');
+    return x.origin + (v ? '/watch?v=' + v : /^\/(shorts|live)\//.test(x.pathname) ? x.pathname : '/');
+  } catch {
+    return '';
+  }
+};
 async function begin(tab, { langs, auto } = {}) {
   // Kendiliğinden başlatma, başka sekmede süren Türkçeyi susturmaz.
   if (auto && [...sessions.keys()].some((id) => id !== tab.id)) return { ok: false, error: 'mesgul' };
@@ -108,7 +126,8 @@ async function begin(tab, { langs, auto } = {}) {
   const st = await settings();
   if (langs?.length) st.langs = langs;
   if (off_()) return { ok: false, error: 'iptal' };
-  await toOff({ type: 'start', streamId: null, info: { title: tab.title, url: tab.url }, settings: st });
+  await toOff({ type: 'tab-muted', tabId: tab.id, muted: !!(await chrome.tabs.get(tab.id).catch(() => tab)).mutedInfo?.muted });
+  await toOff({ type: 'start', streamId: null, info: { url: videoUrl(tab.url) }, settings: st });
   if (off_()) return { ok: false, error: 'iptal' };
   await toPage(tab.id, { type: 'dub-start' });
   return { ok: true };
@@ -120,9 +139,17 @@ async function end(tabId) {
   await toOff({ type: 'stop' });
   return { ok: true };
 }
+// Türkçe ses sekmeden değil arka plandan çalar: Chrome'da sekme susturulunca o da sussun. Dinleyici en üstte eklenir ki uyumuş servis çalışanı da
+// uyansın (oturumlar yalnız bellekte, uykudan sonra bilinmez); Türkçe kapalıyken kaldırılır, yoksa her sekmenin her yüklenişi bizi uyandırırdı.
+const onMuted = (tabId, ch) => void (ch.mutedInfo && toOff({ type: 'tab-muted', tabId, muted: ch.mutedInfo.muted }));
+const watchMute = (on) => chrome.tabs.onUpdated[on ? 'addListener' : 'removeListener'](onMuted);
+watchMute(true);
+chrome.storage.session.get('dinleniyor').then((x) => x.dinleniyor || sessions.size || watchMute(false));
 function setSession(tabId, s) {
   if (s.state === 'kapali') sessions.delete(tabId);
   else sessions.set(tabId, s);
+  watchMute(sessions.size > 0);
+  chrome.storage.session.set({ dinleniyor: sessions.size > 0 });
   const on = s.state === 'acik' || s.state === 'altyazi';
   const f = on ? 'simge-acik' : 'simge';
   chrome.action.setIcon({ tabId, path: { 16: `icons/${f}-16.png`, 32: `icons/${f}-32.png` } }).catch(() => {});
@@ -130,7 +157,7 @@ function setSession(tabId, s) {
 }
 chrome.tabs.onRemoved.addListener((id) => {
   if (!sessions.has(id)) return;
-  sessions.delete(id);
+  setSession(id, { state: 'kapali' });
   toOff({ type: 'stop' });
 });
 chrome.commands?.onCommand.addListener(async (c, tab) => {
@@ -153,10 +180,28 @@ chrome.runtime.onInstalled.addListener(async ({ reason }) => {
   await chrome.storage.local.set({ setup: { ...setup, done: false, opened: true } });
   openPage('karsilama');
 });
+// Kaldırınca Chrome'un açtığı sayfa: neyin ters gittiğini söylemek isteyen için. Adreste yalnız sürüm vardır, başka hiçbir şey gitmez.
+const SITE = 'https://cebersaban44-rgb.github.io/dubmotion/';
+const SITE_ACIK = true; // false: hiçbir şey açılmaz, ayarlardaki cümlesi de görünmez
+const uninstallPage = async () => {
+  const { uiLang } = await prefs();
+  await chrome.runtime.setUninstallURL(SITE_ACIK ? `${SITE}${uiLang === 'en' ? 'en/uninstalled/' : 'kaldirildi/'}?v=${chrome.runtime.getManifest().version}` : '');
+};
+chrome.runtime.onInstalled.addListener(async ({ reason, previousVersion }) => {
+  uninstallPage().catch(() => {});
+  // Haberi görülen son sürüm (ui/api.js yenilikSurumu bakar). Yeni kuran, kurduğu sürümü görmüş sayılır: ona haber hiç çıkmaz.
+  const { yenilik } = await chrome.storage.local.get('yenilik');
+  if (reason === 'install') await chrome.storage.local.set({ yenilik: { gorulen: chrome.runtime.getManifest().version } });
+  else if (reason === 'update' && previousVersion && !yenilik) await chrome.storage.local.set({ yenilik: { gorulen: previousVersion } });
+});
+chrome.storage.onChanged.addListener((ch, area) => {
+  if (area === 'local' && ch.uiLang) uninstallPage().catch(() => {});
+});
 const openPage = (page, section) => chrome.tabs.create({ url: chrome.runtime.getURL(`ui/${page === 'karsilama' ? 'karsilama' : 'ayarlar'}.html${section ? '#' + section : ''}`) });
 
 // Ayar değişince çalışan motora ve açık sayfalara bildir.
 chrome.storage.onChanged.addListener(async (ch, area) => {
+  if (area === 'local' && ch.diag && !Object.keys(ch.diag.newValue || {}).length) toOff({ type: 'forget' }); // kayıt silindi
   if (area !== 'local' || !Object.keys(ch).some((k) => k in PREFS || k === 'cloudOn' || k === 'cloudKeys')) return;
   if (ch.cloudKeys?.newValue && (await sealPlain(ch.cloudKeys.newValue).catch(() => false))) return; // şifrelenmiş hâli bu dinleyiciyi yeniden çağırır
   const ctxs = await chrome.runtime.getContexts({ contextTypes: ['OFFSCREEN_DOCUMENT'] });
@@ -221,7 +266,7 @@ const mins = (n, exact, tam) => {
   return { value: h ? Math.floor(n / 60) : Math.floor(n / 5) * 5, full: tam ? (h ? tam / 60 : tam) : undefined, unit: h ? 'saat' : 'dk', exact };
 };
 async function usage() {
-  const { usage: U = {}, cloudKeys = {} } = await chrome.storage.local.get(['usage', 'cloudKeys']);
+  const { usage: U = {}, cloudKeys = {}, cloudOn = true } = await chrome.storage.local.get(['usage', 'cloudKeys', 'cloudOn']);
   const K = await openKeys(cloudKeys);
   const g = (id, day) => (U[id]?.day === day ? U[id] : {});
   const out = [];
@@ -234,7 +279,7 @@ async function usage() {
   {
     let left = null;
     let raw = [];
-    if (K.deepl) {
+    if (K.deepl && cloudOn !== false) { // servisler kapalıyken hiçbir servise soru gitmez
       try {
         const d = await deeplUsage(K.deepl);
         left = mins(Math.max(0, d.character_limit - d.character_count) / PER_MIN.chars, true, d.character_limit / PER_MIN.chars);
@@ -280,7 +325,7 @@ async function keyTest(provider, key) {
     }
     return { ok: true, left: full() };
   } catch {
-    // DeepL ve Cloudflare site izni olmadan tarayıcıya yanıt vermiyor; Groq çalışır ama kalan hakkını okutmaz (izin-test.mjs).
+    // DeepL ve Cloudflare site izni olmadan tarayıcıya yanıt vermiyor; Groq çalışır ama kalan hakkını okutmaz.
     const site = SITES[provider];
     return { ok: false, error: site && !(await chrome.permissions.contains({ origins: [site] })) ? 'izin' : 'baglanti' };
   }
@@ -323,7 +368,7 @@ async function measureDevice() {
   return out;
 }
 // Paketler offscreen'de iner (engine/packs.js). Zorunlu paketler tamamlanınca kurulum biter.
-const PACK_NAMES = { ses: 'Türkçe ses', 'ses-buyuk': 'Türkçe ses, büyük', yardimci: 'Yardımcı dosyalar', 'dinleme-en': 'İngilizce, Rusça, Ukraynaca dinleme', 'whisper-en': 'İngilizcede daha iyi anlama' };
+const PACK_NAMES = { ses: 'Türkçe ses', yardimci: 'Yardımcı dosyalar', 'dinleme-en': 'İngilizce, Rusça, Ukraynaca dinleme', 'whisper-en': 'İngilizcede daha iyi anlama' };
 const named = (l) => (l || []).filter((p) => !/^ses/.test(p.id) || p.required || p.state !== 'yok').map((p) => ({ ...p, name: PACK_NAMES[p.id] || p.id }));
 // Motora soru. Belge yeni açılırken henüz dinlemiyor olabilir: yanıt hiç gelmediyse (undefined) yeniden sorulur, en çok ~12 sn.
 // (Eskiden bu, "kurulum yok" sayılıyordu: Chrome yeni açılınca basan kişi yanlışlıkla "Kurulum bitmedi" görüyordu.) null = motor "olmadı" dedi.
@@ -333,6 +378,7 @@ async function off(type, extra = {}) {
     const r = await chrome.runtime.sendMessage({ target: 'offscreen', type, ...extra }).catch(() => undefined);
     if (r !== undefined) return r;
     await new Promise((d) => setTimeout(d, 250));
+    if (k % 8 === 7) await ensureOffscreen().catch(() => {}); // motor sayfası bu arada kapandıysa yeniden açılır
   }
   return null;
 }
@@ -366,7 +412,8 @@ const API = {
     const { firstVideo } = await chrome.storage.local.get('firstVideo');
     const now = !!firstVideo && Date.now() - firstVideo < 180000 && tab?.url === FIRST_VIDEO;
     if (now) await chrome.storage.local.remove('firstVideo');
-    return { ...(await prefs()), firstVideo: now };
+    const shortcut = (await chrome.commands.getAll().catch(() => [])).find((c) => c.name === 'dublaj-ac-kapa')?.shortcut || '';
+    return { ...(await prefs()), firstVideo: now, shortcut };
   },
   'set-prefs': async (m, tab) => {
     await chrome.storage.local.set(Object.fromEntries(Object.entries(m.prefs || {}).filter(([k]) => (tab ? PAGE_PREFS.has(k) : k in PREFS))));
@@ -379,6 +426,7 @@ const API = {
   },
   open: (m) => (openPage(m.page, m.section), { ok: true }),
   'open-options': () => (openPage('ayarlar'), { ok: true }),
+  site: () => ({ kaldirma: SITE_ACIK }), // ayarlar: "Ardından bir sayfa açılır" yazılsın mı
   'usage-left': async () => {
     const u = (await usage()).filter((x) => x.connected && x.left);
     const a = u.find((x) => x.provider === 'groq') || u.find((x) => x.provider === 'cloudflare') || u[0];

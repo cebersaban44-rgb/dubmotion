@@ -1,16 +1,18 @@
 // Ayarlar: altı bölüm, izleyicinin sorusuna göre. Adresteki #bolum hangisinin açılacağını seçer.
 // Ayar değişince yalnız depoya yazılır, motor depoyu kendisi dinler.
-import { m, dilKur, dilAdi, listele } from './metin.js';
+import { m, dilKur, dilAdi, listele, yenilikler, YENILIKLER } from './metin.js';
 import {
-  EKLENTI, depoAdresi, SERVISLER, servisBul, ayarOku, ayarYaz, ayarDinle, kurulumYaz, cihazKaydi, anahtarOzeti, anahtarDene, anahtarSil, anahtarlariSil,
+  EKLENTI, depoAdresi, eposta, MAGAZA, SERVISLER, servisBul, ayarOku, ayarYaz, ayarDinle, kurulumYaz, cihazKaydi, anahtarOzeti, anahtarDene, anahtarSil, anahtarlariSil,
   izinAdresi, izinVar, izinIste, izinDinle,
   ayarlariSifirla, eklentiyiKaldir, sonVideo, kullanim, cihaz, seslendir, paketler, paketIndir, paketDuraklat, paketSurdur, paketKaldir, motorDinle,
-  kurulumPaketleri, indirmeOzeti, mb, ceviriDurumu, ceviriIndir, kisayol, kisayolAyari, taniKaydi, taniVarMi, taniSil, surum,
+  kurulumPaketleri, indirmeOzeti, mb, ceviriDurumu, ceviriIndir, kisayol, kisayolAyari, taniKaydi, taniVarMi, taniSil, surum, ornekSecim, panoOku,
+  kaldirmaSayfasiVar, degisiklikAdresi, yenilikSurumu, yenilikGoruldu,
 } from './api.js';
 import {
-  h, u, ikon, yuz, anahtar, sadeAnahtar, bolmeliSatir, katla, katAc, dugme, disBaglanti, cubuk, ikili, kimlik, temaUygula, duyur, yenile,
-  dosyaIndir, dosyaAdi, hakYazisi, hataYazisi, anahtarKutusu,
+  h, u, ikon, yuz, anahtar, sadeAnahtar, bolmeliSatir, katla, tablo, dugme, disBaglanti, cubuk, ikili, kimlik, temaUygula, duyur, yenile,
+  dosyaIndir, dosyaAdi, hakYazisi, hataYazisi, anahtarKutusu, yenilikKarti,
 } from './parca.js';
+import { ONERI, siradaki, ceviriBagli, ozetSatirlari, kaliteBolumu, anahtarAdimlari } from './servis.js';
 import { paketAdi } from './paket.js';
 import { altyaziOrnegi } from './sahne.js';
 
@@ -23,8 +25,8 @@ const SORUNLAR = ['kesildi', 'ceviri', 'uymuyor', 'karisti', 'baslamadi', 'baska
 const INIYOR = ['iniyor', 'sirada', 'dogrulaniyor'];
 
 const BOLUMLER = { genel: genelBolumu, ses: sesBolumu, diller: dillerBolumu, ceviri: ceviriBolumu, gizlilik: gizlilikBolumu, yardim: yardimBolumu };
-// Eski adresler (oynatıcı menüsü ve yer imleri) çalışmaya devam eder.
-const ESKI_ADRES = { servisler: 'ceviri', paketler: 'gizlilik', gelismis: 'yardim', hakkinda: 'yardim', sorun: 'yardim' };
+// Eski adresler (oynatıcı menüsü ve yer imleri) çalışmaya devam eder. #yaziya: servis isteyen dillerden gelen, doğrudan Groq'un grubuna iner.
+const ESKI_ADRES = { servisler: 'ceviri', yaziya: 'ceviri', paketler: 'gizlilik', gelismis: 'yardim', hakkinda: 'yardim', sorun: 'yardim' };
 
 const kok = document.getElementById('kok');
 const gezinme = document.getElementById('gezinme');
@@ -36,6 +38,8 @@ let haklar = [];
 let paketListe = [];
 let kisa = { tus: '', degisir: false };
 let taniVar = false;
+let kaldirmaSayfasi = false; // kaldırınca bir sayfa açılacak mı
+let haber = ''; // güncellemeden sonra bir kez gösterilecek sürüm
 let bolum = 'genel';
 let soru = null; // onay bekleyen iş
 let soruAni = 0;
@@ -54,7 +58,13 @@ const yaz = (parca) => {
   Object.assign(ayar, parca);
   return ayarYaz(parca);
 };
-const ciz = () => yenile(kok, BOLUMLER[bolum]());
+const ciz = () => yenile(kok, [haber && yenilikKarti(haber, haberiKapat), ...BOLUMLER[bolum]()]);
+function haberiKapat() {
+  haber = '';
+  yenilikGoruldu();
+  ciz();
+  kok.querySelector('h1').focus({ preventScroll: true });
+}
 const cizEger = (...hangileri) => hangileri.includes(bolum) && ciz();
 const yazCiz = (parca) => {
   yaz(parca);
@@ -123,10 +133,16 @@ function bolumeGit() {
   scrollTo(0, 0);
   if (bolum === 'ceviri') haklariAl();
   if (bolum === 'yardim') videoyuBul();
-  if (id === 'sorun') sorunaIn();
+  bolumdeIn(id);
 }
-function sorunaIn() {
-  const b = document.getElementById('sorun-bildir');
+/** Bölümün içindeki başlığa iner; sayfa yeniden kurulduktan sonra bir kez daha çağrılır. */
+function bolumdeIn(id) {
+  if (id === 'sorun') basligaIn('sorun-bildir');
+  if (id === 'yaziya') basligaIn('grup-yazi');
+}
+const sorunaIn = () => basligaIn('sorun-bildir');
+function basligaIn(kim) {
+  const b = document.getElementById(kim);
   b?.scrollIntoView({ block: 'start' });
   b?.focus({ preventScroll: true });
 }
@@ -182,6 +198,7 @@ function genelBolumu() {
       ad: m('g_dil'), secenekler: [['tr', 'Türkçe'], ['en', 'English']], deger: ayar.uiLang === 'en' ? 'en' : 'tr', odak: 'dil',
       degis(v) {
         yaz({ uiLang: v });
+        servis.eklenen = servis.kutu = null; // açık kalmış anahtar kutusu eski dilde yazılı
         gorunumuUygula();
         bolumBasligi();
         gezinmeCiz();
@@ -349,7 +366,7 @@ function dillerBolumu() {
       h('h2', null, m(acik ? 'd_servisliAcik' : bagliDinleyen ? 'd_servisliKapali' : 'd_servisli')),
       !acik && (bagliDinleyen
         ? dugme(m('d_servisAc'), { tur: 'ikincil', boy: 'kucuk', 'data-odak': 'servis', onclick: () => yazCiz({ cloudOn: true }) })
-        : h('a', { class: 'dugme ikincil kucuk', href: '#ceviri', 'data-odak': 'servis' }, m('d_servisBagla'))),
+        : h('a', { class: 'dugme ikincil kucuk', href: '#yaziya', 'data-odak': 'servis' }, m('d_servisBagla'))),
     ),
     SERVISLI_DILLER.map((id) => dilSatiri(id, acik, acik)),
     h('p', { class: 'not cizgili' }, m('d_not')),
@@ -372,38 +389,61 @@ function dilAc(id, acik) {
   yaz({ langs: ekle(ayar.langs), autoLangs: ekle(ayar.autoLangs) });
 }
 
-// ---------------------------------------------------------------- Daha iyi çeviri
+// ---------------------------------------------------------------- Bulut servisleri
 
+// Servisler yaptıkları işe göre iki gruptur; her grubun sonunda işin kaldığı yer, bilgisayarın kendisi durur.
 function ceviriBolumu() {
-  const bagli = SERVISLER.filter((s) => maske[s.id]);
-  const oneCikan = SERVISLER.filter((s) => s.id === 'groq' || maske[s.id]);
-  const baska = SERVISLER.filter((s) => !oneCikan.includes(s));
+  const bagli = ONERI.some((s) => maske[s.id]);
+  const cevirmenYok = ceviri.hal === 'olmaz';
+  const eksik = cevirmenYok && !ceviriBagli(maske); // Chrome'un çevirmeni yok, yerine geçecek servis de yok: Türkçe başlayamaz
   return [
-    bas(m('b_ceviri'), m('v_alt')),
-    bagli.length > 0 && anahtar({ ad: m('v_kullan'), alt: m('v_kullanAlt'), acik: ayar.cloudOn, odak: 'bulut', degis: (v) => yazCiz({ cloudOn: v }) }),
-    bagli.length > 0 && h('div', { class: 'ara' }),
-    oneCikan.map(servisKarti),
-    bagli.length > 0 && h('p', { class: 'not' }, m('v_sira')),
-    baska.length > 0 && h('div', { class: 'ara' }),
-    baska.length > 0 && katla('baska', m('v_baska'), baska.map(servisKarti)),
+    bas(m('b_ceviri'), m(cevirmenYok ? 'v_altYok' : 'v_alt')),
+    eksik && h('div', { class: 'kutucuk' }, h('p', null, h('b', null, m('c_olmaz'))), h('p', null, m('c_olmazAlt'))),
+    zayif() && h('div', { class: 'kutucuk' }, m('v_sesUretmez')),
+    bagli && calismaSecimi(cevirmenYok),
+    servisGrubu('ceviri', ['gemini', 'deepl'], cevirmenYok ? [m('v_sonYok'), m('v_sonYokAlt')] : [m('v_sinirYok'), m('v_son_ceviri')]),
+    servisGrubu('yazi', ['groq', 'cloudflare'], [m('v_sinirYok'), m('v_son_yazi')]),
+    h('div', { class: 'grup-son' }, h('p', { class: 'not' }, m('v_diller')), h('p', { class: 'not' }, m('v_elle'))),
+    kaliteBolumu({ ses: !zayif() }),
   ];
 }
+
+/** Kurulumdaki iki yolun aynısı. Chrome'un çevirmeni yoksa "yalnız bilgisayarım" diye bir yol da yoktur, servisler yalnız açılıp kapanır. */
+const calismaSecimi = (cevirmenYok) =>
+  cevirmenYok
+    ? anahtar({ ad: m('v_kullanYok'), alt: m('v_kullanYokAlt'), acik: ayar.cloudOn, odak: 'bulut', degis: (v) => yazCiz({ cloudOn: v }) })
+    : bolmeliSatir({
+        ad: m('v_kullan'), alt: m(ayar.cloudOn ? 'v_kullanAlt' : 'v_kullanKapali'), secenekler: [['hibrit', m('k_yolHibrit')], ['yerel', m('k_yolYerel')]], deger: ayar.cloudOn ? 'hibrit' : 'yerel', odak: 'bulut',
+        degis: (v) => yazCiz({ cloudOn: v === 'hibrit' }),
+      });
+
+const servisGrubu = (id, servisler, [sinir, alt]) =>
+  h(
+    'section',
+    { 'aria-labelledby': 'grup-' + id },
+    h('div', { class: 'grup-bas' }, h('h2', { id: 'grup-' + id, tabindex: '-1', 'data-odak': 'grup-' + id }, m('v_g_' + id)), h('p', null, m(`v_g_${id}Alt`))),
+    servisler.map((s) => servisKarti(servisBul(s))),
+    h('p', { class: 'not' }, m('v_sira_' + id)),
+    h('div', { class: 'son' }, h('b', null, m('v_bilgisayar')), h('span', null, sinir), h('p', null, alt)),
+  );
 
 function servisKarti(s) {
   const bagli = Boolean(maske[s.id]);
   const ekleniyor = servis.eklenen === s.id;
+  const ilk = !ONERI.some((x) => maske[x.id]);
+  const oneri = siradaki(maske) === s;
   return h(
     'article',
     { class: 'servis', 'aria-labelledby': 'servis-' + s.id },
     h(
       'div',
       { class: 'servis-bas' },
-      h('div', null, h('h2', { id: 'servis-' + s.id }, s.ad, s.id === 'groq' && !bagli && h('small', null, ` (${m('v_onerilen')})`)), h('p', null, m('v_is_' + s.id))),
+      h('div', null, h('h3', { id: 'servis-' + s.id }, s.ad, oneri && h('small', null, ` (${m(ilk ? 'v_onerilen' : 'v_sirada')})`)), h('p', null, m('v_is_' + s.id))),
       bagli
         ? !bozukMu(s) && h('span', { class: ayar.cloudOn ? '' : 'ikinci' }, m(ayar.cloudOn ? 'v_bagli' : 'v_bagliKapali'))
-        : !ekleniyor && dugme(m('v_bagla'), { tur: s.id === 'groq' ? 'birincil' : 'ikincil', boy: 'kucuk', 'aria-label': m('v_baglaEtiket', { servis: s.ad }), 'data-odak': 'bagla-' + s.id, onclick: () => baglamayaBasla(s) }),
+        : !ekleniyor && dugme(m('v_bagla'), { tur: oneri && ilk ? 'birincil' : 'ikincil', boy: 'kucuk', 'aria-label': m('v_baglaEtiket', { servis: s.ad }), 'data-odak': 'bagla-' + s.id, onclick: () => baglamayaBasla(s) }),
     ),
-    ekleniyor ? servisEkleme(s) : bagli && bagliServis(s),
+    ekleniyor ? [anahtarAdimlari(s), servis.kutu] : bagli ? bagliServis(s) : h('dl', { class: 'bilgi' }, ozetSatirlari(s, { gerek: true })),
   );
 }
 
@@ -419,14 +459,14 @@ function bagliServis(s) {
   const deneniyor = servis.denenen === s.id;
   const silme = 'sil-' + s.id;
   return [
-    hak && h('div', null, h('div', { class: 'hak' }, h('span', { class: 'ikinci' }, m('h_baslik')), h('span', null, hak.yazi)), typeof hak.yuzde === 'number' && cubuk(hak.yuzde, null, 6), hak.alt && h('p', { class: 'hak-alt' }, hak.alt)),
+    hak && h('div', null, h('div', { class: 'hak' }, h('span', { class: 'ikinci' }, m('h_baslik')), h('span', null, hak.yazi)), typeof hak.yuzde === 'number' && cubuk(hak.yuzde, null, 6), hak.alt && h('p', { class: 'hak-alt' }, hak.alt), s.id === 'gemini' && !hak.bitti && !hak.ilk && h('p', { class: 'hak-alt' }, m('v_hakNot_gemini'))),
     bozuk && h('div', { class: 'ekle-izin' }, yuz(32, 'sorun'), h('span', null, h('b', null, m('v_bozuk'))), dugme(m('v_yeniAnahtar'), { tur: 'birincil', boy: 'kucuk', 'aria-label': m('v_yeniEtiket', { servis: s.ad }), 'data-odak': 'yeni-' + s.id, onclick: () => baglamayaBasla(s) })),
     izinsiz && !bozuk && h('div', { class: 'ekle-izin' }, h('span', null, m(s.id === 'groq' ? 'a_izinHak' : 'a_izin')), dugme(m('a_izinVer'), { tur: 'ikincil', boy: 'kucuk', 'data-odak': 'izin-' + s.id, onclick: () => izinIste(s.id).then(izinleriOku) })),
     sonuc && h('div', { class: 'uyari' }, ikon(sonuc.iyi ? 'tamam' : 'uyari', 22), h('span', null, sonuc.yazi)),
     katla(
       'servis-' + s.id,
       m('v_ayrinti'),
-      h('dl', { class: 'bilgi' }, h('dt', null, m('v_neGider')), h('dd', null, m('v_gider_' + s.id)), h('dt', null, m('v_kayitli')), h('dd', { class: 'sayi' }, maske[s.id]), (kayit?.raw || []).map((r) => [h('dt', null, String(r.label)), h('dd', { class: 'sayi' }, String(r.value))])),
+      h('dl', { class: 'bilgi' }, ozetSatirlari(s), h('dt', null, m('v_neGider')), h('dd', null, m('v_gider_' + s.id)), h('dt', null, m('v_kayitli')), h('dd', { class: 'sayi' }, maske[s.id]), (kayit?.raw || []).map((r) => [h('dt', null, String(r.label)), h('dd', { class: 'sayi' }, String(r.value))])),
       h('p', { class: 'not' }, m('v_sapma')),
       h(
         'div',
@@ -443,7 +483,6 @@ function bagliServis(s) {
 function baglamayaBasla(s) {
   servis.eklenen = s.id;
   delete servis.sonuc[s.id];
-  if (s.id !== 'groq' && !maske[s.id]) katAc('baska');
   // Kutu bir kez kurulur; sayfa yeniden çizilse de yazılan kaybolmaz.
   servis.kutu = anahtarKutusu({
     servis: s.id,
@@ -467,17 +506,6 @@ function baglamayaBasla(s) {
   ciz();
   odakla('sayfa-' + s.id);
 }
-
-const servisEkleme = (s) => [
-  h(
-    'ol',
-    { class: 'adimlar', role: 'list' },
-    h('li', null, h('div', null, m('v_adim1', { servis: s.ad }), h('br'), disBaglanti(m('v_sayfaAc'), s.sayfa, { tur: 'ikincil', boy: 'kucuk', 'data-odak': 'sayfa-' + s.id }))),
-    h('li', null, m(s.id === 'cloudflare' ? 'v_adim2_cloudflare' : 'v_adim2', { dugme: s.dugme })),
-    h('li', null, m('v_adim3')),
-  ),
-  servis.kutu,
-];
 
 async function dene(s) {
   servis.denenen = s.id;
@@ -555,7 +583,7 @@ function gizlilikBolumu() {
       gorunumuUygula();
       return m('z_sifirlandi');
     })),
-    satir(m('z_kaldir'), inik ? m('z_kaldirAlt', { n: mb(inik) }) : m('z_kaldirAltKisa'), dugme(m('kaldir') + '…', { tur: 'ikincil', boy: 'kucuk', 'aria-label': m('z_kaldir'), 'data-odak': 'kaldir', onclick: eklentiyiKaldir })),
+    satir(m('z_kaldir'), [inik ? m('z_kaldirAlt', { n: mb(inik) }) : m('z_kaldirAltKisa'), kaldirmaSayfasi && m('z_kaldirSayfa')].filter(Boolean).join(' '), dugme(m('kaldir') + '…', { tur: 'ikincil', boy: 'kucuk', 'aria-label': m('z_kaldir'), 'data-odak': 'kaldir', onclick: eklentiyiKaldir })),
   ];
 }
 
@@ -650,18 +678,6 @@ function istegeBagli(p) {
   }));
 }
 
-function tablo(basliklar, satirlar, oranlar) {
-  return h(
-    'div',
-    { class: 'tablo-kutu', tabindex: '0', role: 'group', 'aria-label': basliklar.join(', ') },
-    h(
-      'table',
-      { class: 'tablo' },
-      h('thead', null, h('tr', null, basliklar.map((b, i) => h('th', { scope: 'col', width: oranlar[i] }, b)))),
-      h('tbody', null, satirlar.map(([ilk, ...kalan]) => h('tr', null, h('th', { scope: 'row' }, ilk), kalan.map((k) => h('td', null, k))))),
-    ),
-  );
-}
 const gidenTablosu = () => {
   const bagliyken = (id) => m('z_acikken', { servis: servisBul(id).ad });
   return tablo(
@@ -672,7 +688,7 @@ const gidenTablosu = () => {
       [bagliyken('deepl'), m('z_t_metin'), 'DeepL'],
       [bagliyken('gemini'), m('z_t_metin'), 'Google'],
       [bagliyken('cloudflare'), m('z_t_ses'), 'Cloudflare'],
-      [m('z_sorun'), m('z_sorunNe'), depoAdresi() ? 'GitHub' : m('z_dosya')],
+      [m('z_sorun'), m('z_sorunNe'), [depoAdresi() && 'GitHub', eposta() && m('z_eposta')].filter(Boolean).join(' / ') || m('z_dosya')],
     ],
     ['32%', '44%', '24%'],
   );
@@ -742,8 +758,8 @@ function sorunBildir() {
       })),
     ];
   }
-  const github = depoAdresi() && dugme(m('r_github'), { tur: 'birincil', boy: 'kucuk', disabled: !bildirim.ne, 'data-odak': 'github', onclick: () => gonder(true) });
-  const dosya = dugme(m('r_dosya'), { tur: github ? 'ikincil' : 'birincil', boy: 'kucuk', disabled: !bildirim.ne, 'data-odak': 'dosya', onclick: () => gonder(false) });
+  const yollar = [depoAdresi() && 'github', eposta() && 'eposta', 'dosya'].filter(Boolean).map((yol, i) =>
+    dugme(m('r_' + yol), { tur: i ? 'ikincil' : 'birincil', boy: 'kucuk', disabled: !bildirim.ne, 'data-odak': yol, onclick: () => gonder(yol) }));
   return [
     basligi(m('r_baslik')),
     h(
@@ -755,8 +771,7 @@ function sorunBildir() {
           type: 'radio', name: 'sorun', checked: bildirim.ne === id, 'data-odak': 'sorun-' + id,
           onchange() {
             bildirim.ne = id;
-            dosya.disabled = false;
-            if (github) github.disabled = false;
+            for (const d of yollar) d.disabled = false;
           },
         }), m('r_' + id)),
       )),
@@ -767,8 +782,9 @@ function sorunBildir() {
     h('input', { id: 'sorun-video', class: 'alan', type: 'text', inputmode: 'url', autocomplete: 'off', spellcheck: 'false', placeholder: m('r_videoOrnek'), value: bildirim.video, 'data-odak': 'sorun-video', oninput: (e) => (bildirim.video = e.target.value) }),
     taniVar && h('label', { class: 'isaretli' }, h('input', { type: 'checkbox', checked: bildirim.kayit, onchange: (e) => (bildirim.kayit = e.target.checked) }), ikili(m('r_kayit'), m('r_kayitAlt'))),
     h('p', { class: 'not' }, m('r_eklenen', { liste: [surumler(), bilgisayar()].filter(Boolean).join(', ') })),
-    h('div', { class: 'gonder' }, github, dosya),
-    github && h('p', { class: 'not' }, m('r_githubAlt')),
+    h('div', { class: 'gonder' }, yollar),
+    depoAdresi() && h('p', { class: 'not' }, m('r_githubAlt')),
+    eposta() && h('p', { class: 'not' }, m('r_epostaAlt')),
   ];
 }
 
@@ -780,26 +796,55 @@ async function videoyuBul() {
   cizEger('yardim');
 }
 
-async function gonder(githubda) {
+/** yol: 'github' | 'eposta' | 'dosya' */
+async function gonder(yol) {
   const kayit = bildirim.kayit ? await taniKaydi().catch(() => null) : null;
   const ne = m('r_' + bildirim.ne);
-  if (githubda) {
-    // Alan adları depodaki bug.yml'nin kimlikleri: what · video · version · computer
-    const alanlar = { template: 'bug.yml', title: `[Problem] ${ne}`, what: [ne, bildirim.not.trim()].filter(Boolean).join('\n\n'), video: bildirim.video.trim(), version: surumler(), computer: bilgisayar() };
+  if (yol === 'github') {
+    // Alan adları depodaki formların kimlikleridir; yanlış çevirinin formu ayrıdır ve cümleyi sorar.
+    const ceviriMi = bildirim.ne === 'ceviri';
+    const alanlar = !ceviriMi
+      ? { template: 'bug.yml', title: `[Problem] ${ne}`, what: [ne, bildirim.not.trim()].filter(Boolean).join('\n\n'), video: bildirim.video.trim(), version: surumler(), computer: bilgisayar() }
+      : { template: 'translation.yml', title: `[Turkish] ${ne}`, turkish: bildirim.not.trim(), video: bildirim.video.trim(), version: surum() };
     const sorgu = new URLSearchParams(Object.entries(alanlar).filter(([, v]) => v));
     window.open(`${depoAdresi()}/issues/new?${sorgu}`, '_blank', 'noopener');
     if (kayit) dosyaIndir(dosyaAdi('dubmotion-kayit'), kayit);
-    bildirim.sonuc = [m('r_githubSonuc'), m('r_githubSonucAlt'), kayit && m('r_githubKayit')].filter(Boolean);
+    bildirim.sonuc = [m('r_githubSonuc'), m('r_githubSonucAlt'), kayit && m(ceviriMi ? 'r_githubKayitCeviri' : 'r_githubKayit')].filter(Boolean);
+  } else if (yol === 'eposta') {
+    const { baglanti, kisaldi } = epostaBaglantisi(ne);
+    location.href = baglanti; // sayfa yerinde kalır, e-posta uygulaması açılır
+    if (kayit) dosyaIndir(dosyaAdi('dubmotion-kayit'), kayit); // mailto dosya taşıyamaz: iner, isteyen ekler
+    bildirim.sonuc = [m('r_epostaSonuc'), m('r_epostaSonucAlt', { adres: eposta() }), kisaldi && m('r_epostaKisa'), kayit && m('r_epostaKayit')].filter(Boolean);
   } else {
     const govde = { tarih: new Date().toISOString(), surum: surumler(), bilgisayar: bilgisayar(), sorun: bildirim.ne, sorunMetni: ne, not: bildirim.not, videoAdi: bildirim.video.trim() ? bildirim.videoAdi : '', video: bildirim.video.trim(), kayit: kayit ? JSON.parse(kayit) : null };
     dosyaIndir(dosyaAdi('dubmotion-sorun'), JSON.stringify(govde, null, 1));
-    bildirim.sonuc = [m('r_dosyaSonuc'), m(depoAdresi() ? 'r_dosyaSonucDepo' : 'r_dosyaSonucAlt')];
+    bildirim.sonuc = [m('r_dosyaSonuc'), eposta() ? m('r_dosyaSonucEposta', { adres: eposta() }) : m(depoAdresi() ? 'r_dosyaSonucDepo' : 'r_dosyaSonucAlt')];
   }
   ciz();
   sorunaIn();
 }
 
+/** Formda görünenler, düz yazı olarak. Windows 2.000 harften uzun bağlantıyı açmaz: sığmazsa notun sonu kesilir ve bu söylenir. */
+function epostaBaglantisi(ne) {
+  const kur = (not) => {
+    const govde = [ne, not, bildirim.video.trim(), [surumler(), bilgisayar()].filter(Boolean).join('\r\n')].filter(Boolean).join('\r\n\r\n');
+    return `mailto:${eposta()}?subject=${encodeURIComponent(`Dubmotion: ${ne}`)}&body=${encodeURIComponent(govde + '\r\n')}`;
+  };
+  const harfler = [...bildirim.not.trim()];
+  let n = harfler.length;
+  while (n > 0 && kur(harfler.slice(0, n).join('')).length > 1900) n -= 20;
+  const kisaldi = n < harfler.length;
+  return { baglanti: kur(kisaldi ? harfler.slice(0, Math.max(0, n)).join('') + '…' : harfler.join('')), kisaldi };
+}
+
 // ---------------------------------------------------------------- hakkında
+
+async function baglantiyiKopyala() {
+  const oldu = await navigator.clipboard.writeText(MAGAZA).then(() => true, () => false);
+  sonuclar.baglanti = m(oldu ? 'n_kopyalandi' : 'n_kopyalanmadi');
+  cizEger('yardim');
+  duyur(sonuclar.baglanti);
+}
 
 const hakkinda = () => [
   h('h2', null, m('n_baslik')),
@@ -809,8 +854,20 @@ const hakkinda = () => [
     ikili(m('n_surum', { surum: surum() }), m('n_surumAlt')),
     depoAdresi() && h('div', { class: 'sag' }, disBaglanti(m('n_kaynak'), depoAdresi(), { boy: 'kucuk' })),
   ),
+  satir(
+    m('n_magaza'),
+    m('n_magazaAlt'),
+    sonuclar.baglanti && h('span', { class: 'ikinci' }, sonuclar.baglanti),
+    disBaglanti(m('n_puan'), MAGAZA + '/reviews', { tur: 'ikincil', boy: 'kucuk', 'data-odak': 'puan' }),
+    dugme(m('n_kopyala'), { boy: 'kucuk', 'data-odak': 'kopyala', onclick: baglantiyiKopyala }),
+  ),
   h('p', { class: 'not cizgili' }, m('n_yapay')),
-  katla('yenilikler', m('n_yenilikler'), h('p', { class: 'ikinci' }, m('n_yenilik1'))),
+  katla(
+    'yenilikler',
+    m('n_yenilikler'),
+    Object.keys(YENILIKLER).map((v) => h('p', { class: 'surum' }, h('b', null, v), ' ', yenilikler(v).join(' '))),
+    degisiklikAdresi() && disBaglanti(m('n_butunListe'), degisiklikAdresi(), { boy: 'kucuk' }),
+  ),
   // Kaynak: THIRD_PARTY_NOTICES.md
   katla(
     'lisanslar',
@@ -862,17 +919,25 @@ ayarDinle(async ({ anahtarlar, ...parca }) => {
   ciz();
 });
 
-ayar = await ayarOku();
+[ayar, haber] = await Promise.all([ayarOku(), yenilikSurumu()]);
 gorunumuUygula();
 addEventListener('hashchange', bolumeGit);
 bolumeGit();
 
-[maske, paketListe, kisa, ceviri.hal, taniVar] = await Promise.all([anahtarOzeti(), paketler(), kisayol(), ceviriDurumu(), taniVarMi()]);
+[maske, paketListe, kisa, ceviri.hal, taniVar, kaldirmaSayfasi] = await Promise.all([anahtarOzeti(), paketler(), kisayol(), ceviriDurumu(), taniVarMi(), kaldirmaSayfasiVar()]);
 await izinleriOku();
 izinDinle(izinleriOku);
 ciz();
 if (bolum === 'ceviri') haklariAl();
-if (location.hash === '#sorun') sorunaIn();
+bolumdeIn(location.hash.slice(1));
+// Örnek kip: ?servis=gemini kutuyu açar, &dene=1 örnek anahtarı yapıştırıp bağlar (sonucu ?ornek= seçer).
+if (bolum === 'ceviri' && servisBul(ornekSecim('servis'))) {
+  baglamayaBasla(servisBul(ornekSecim('servis')));
+  if (ornekSecim('dene')) {
+    servis.kutu.querySelector('input').value = await panoOku();
+    servis.kutu.requestSubmit();
+  }
+}
 
 // Kısayol Chrome'un kendi sayfasında değişir, hak başka sekmede harcanır: geri dönünce tazele.
 addEventListener('focus', async () => {

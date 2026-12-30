@@ -95,7 +95,9 @@ export function createCloudMt({ keys = {}, order = null, mode = 'captions', fall
   const has = (id) => PROVIDERS[id] && keys[PROVIDERS[id].key];
   const usable = [...new Set([...(order || []), ...Object.values(MODES).flatMap((m) => m.order)])].filter(has);
   let cur = MODES[mode] || MODES.captions;
-  const curOrder = () => (order || cur.order).filter(has);
+  let closed = false; // servisler kapatıldı ya da anahtar değişti: bundan sonra hiçbir şey gönderilmez
+  const live = new Set(); // yoldaki istekler
+  const curOrder = () => (closed ? [] : (order || cur.order).filter(has));
   const st = {}; // sağlayıcı durumu: { until (dinlenme bitişi), dead, sent: [zaman damgaları], ok, fail }
   for (const id of usable) st[id] = { until: 0, dead: false, sent: [], ok: 0, fail: 0, ms: [], strikes: 0 };
   const cache = new Map(); // en → tr
@@ -123,7 +125,9 @@ export function createCloudMt({ keys = {}, order = null, mode = 'captions', fall
   async function callRaw(id, items, ctx) {
     const p = PROVIDERS[id];
     const lines = items.map((x) => x.en);
+    if (closed) return { err: 'kapalı' };
     const ac = new AbortController();
+    live.add(ac);
     const to = setTimeout(() => ac.abort(), 15000);
     const t0 = now();
     try {
@@ -156,6 +160,7 @@ export function createCloudMt({ keys = {}, order = null, mode = 'captions', fall
     } catch (e) {
       return { err: e?.name === 'AbortError' ? 'zaman aşımı' : 'ağ' };
     } finally {
+      live.delete(ac);
       clearTimeout(to);
     }
   }
@@ -289,6 +294,14 @@ export function createCloudMt({ keys = {}, order = null, mode = 'captions', fall
       return { ...stats, per };
     },
     cached: (en) => cache.get(en) || null,
+    // Kullanıcı servisleri kapatınca ya da anahtarı silince: yoldaki istekler kesilir, sıradakiler cihazdaki çevirmene kalır.
+    close() {
+      closed = true;
+      clearTimeout(timer);
+      timer = null;
+      for (const ac of live) ac.abort();
+      for (const x of queue.splice(0)) x.resolve(null);
+    },
     // Kısaltma adayları gibi ikincil çeviriler: doğrudan cihazdaki çevirmen (kota asıl çeviriye kalır).
     quick: (en) => fallback.fn(en),
     // Ön alma: gelecekteki cümleler (sırasıyla; metin ya da { en, slot }). 250 ms içinde gelenler tek pakette toplanır.

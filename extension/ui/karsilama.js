@@ -1,11 +1,13 @@
-// Kurulum: iki ekran, tek karar yok. 1) "Başla" → aynı kartta indirme ve hız ölçümü. 2) "Hazır. Dinle bak.": ürün konuşur.
+// Kurulum: 1) "Başla" → indirme başlar. 2) İndirme sürerken tek soru: "Çeviriyi kim yapsın?" Yanıt tek tıklamadır, kimse beklemez; anahtar
+// isteyen aynı ekranda ekler. 3) Kalan indirme ve hız ölçümü. 4) "Hazır. Dinle bak.": ürün konuşur.
 // Sayfa istenen anda kapatılabilir: indirme arka planda sürer, açılınca nerede kalındıysa oradan devam edilir.
 import { m, dilKur, sayi } from './metin.js';
 import {
-  EKLENTI, ayarOku, ayarYaz, ayarDinle, kurulumYaz, cihazKaydi, cihaz, paketler, paketIndir, paketDuraklat, paketSurdur, motorDinle, adres,
+  EKLENTI, SERVISLER, servisBul, anahtarOzeti, izinVar, panoOku, ayarOku, ayarYaz, ayarDinle, kurulumYaz, cihazKaydi, cihaz, paketler, paketIndir, paketDuraklat, paketSurdur, motorDinle, adres,
   kurulumPaketleri, indirmeOzeti, mb, ceviriServisiVar, ceviriDurumu, ceviriIndir, seslendir, ilkVideo, kisayol, ornekSecim,
 } from './api.js';
-import { h, ikon, yuz, kapsul, bolmeli, dugme, cubuk, temaUygula, duyur, yenile } from './parca.js';
+import { h, ikon, yuz, kapsul, bolmeli, dugme, cubuk, temaUygula, duyur, yenile, anahtarKutusu } from './parca.js';
+import { ONERI, siradaki, ceviriBagli, ozetSatirlari, oranli, oranlar, kalite, kaliteBolumu, anahtarAdimlari } from './servis.js';
 import { altyaziOrnegi } from './sahne.js';
 
 const EN_AZ_BELLEK = 6; // GB; sw.js deviceCheck ile aynı
@@ -15,18 +17,30 @@ const kok = document.getElementById('kok');
 let ayar;
 let paketListe = [];
 let kisa = { tus: '' };
+let maske = {}; // bağlı servisler: servis → '•••• 3f7a'
+let izinler = {}; // servis → adresine Chrome izni var mı
 const s = {
-  // bakiliyor · basla · zayif · disk · bakilamadi · iniyor · olcu · yavas · hazir
+  // bakiliyor · basla · zayif · disk · bakilamadi · secim · servis · iniyor · olcu · yavas · hazir
   adim: 'bakiliyor',
   cihaz: null,
   ceviri: { hal: 'yok', yuzde: 0 }, // Chrome'un Türkçe dosyası: yok · iniyor · hata · var · olmaz (servis gerekir)
   istekOlmadi: false,
   ses: 'bekliyor', // bekliyor · hazirlaniyor · konusuyor · hata · mesgul
   video: '', // acildi · olmadi
+  servis: 'gemini', // anahtarı eklenen
+  limitli: {}, // servis → anahtarı geçti ama hakkı şu an bitmiş
+  olcum: null, // hız ölçümü (bir kez yapılır)
+  olculdu: false,
 };
 
 const yalnizAltyazi = () => ayar.setup?.mode === 'altyazi';
 const hedef = (mode = ayar.setup?.mode) => kurulumPaketleri(paketListe, mode);
+const cevirmenYok = () => s.ceviri.hal === 'olmaz';
+const asamada = () => s.adim === 'secim' || s.adim === 'servis';
+/** Soru bir kez sorulur; yanıtı setup.secim'de durur ('yerel' | 'bulut' (hibrit) | 'sonra'). Çeviri servisi zaten bağlıysa hiç sorulmaz. */
+const sorulacak = () => !ayar.setup?.secim && !ceviriBagli(maske);
+/** Chrome'un çevirmeni yoksa "yalnız bilgisayarım" diye bir seçenek de yoktur: doğrudan servis seçilir. */
+const ilkAdim = () => (cevirmenYok() ? 'servis' : 'secim');
 const boyut = (mode) => mb(hedef(mode).reduce((t, p) => t + (p.bytes || 0), 0));
 
 // ---------------------------------------------------------------- çizim
@@ -45,8 +59,16 @@ function ustCiz() {
     }),
   ));
 }
-const ciz = () => yenile(kok, s.adim === 'hazir' ? hazir() : [tanitim(), h('section', { class: 'kart' }, kart())], 'h1');
+function ciz() {
+  kok.classList.toggle('asama', asamada());
+  if (asamada()) {
+    seritCiz();
+    return yenile(kok, [s.adim === 'secim' ? secim() : servisEkle(), serit], 'h1');
+  }
+  yenile(kok, s.adim === 'hazir' ? hazir() : [tanitim(), h('section', { class: 'kart' }, kart())], 'h1');
+}
 function hepsiniCiz() {
+  kutular.clear(); // yazıları eski dilde kalmasın
   dilKur(ayar.uiLang);
   temaUygula(ayar.theme);
   document.title = m('k_baslik') + (EKLENTI ? '' : ` (${m('ornek')})`);
@@ -57,6 +79,7 @@ function git(adim) {
   if (s.adim === adim) return ciz();
   s.adim = adim;
   ciz();
+  if (asamada()) return scrollTo(0, 0); // odak başlığa geçti, ekran okuyucu onu okur
   duyur([...kok.querySelectorAll('.kart h2, .kart p')].slice(0, 2).map((e) => e.textContent).join('. '));
 }
 
@@ -68,7 +91,7 @@ const tanitim = () => {
 const birincil = (yazi, is) => dugme(yazi, { tur: 'birincil', boy: 'buyuk', ek: 'tam', 'data-odak': 'birincil', onclick: is });
 const kartBasi = (hal, baslik, metin) => [yuz(48, hal), h('h2', null, baslik), metin && h('p', null, metin)];
 
-// ---------------------------------------------------------------- 1. ekran: tek kart
+// ---------------------------------------------------------------- ilk ekran: tek kart
 
 function kart() {
   const c = s.cihaz;
@@ -101,7 +124,7 @@ function indirme() {
   const eylem = (yazi, is) => dugme(yazi, { tur: 'ikincil', boy: 'kucuk', 'data-odak': 'eylem', onclick: is });
   if (o.hal === 'bitti') {
     // Bizim dosyalar tamam; Chrome'un Türkçe dosyası ya iniyor ya da yeni bir tıklama istiyor.
-    if (s.ceviri.hal === 'olmaz') return [kartBasi('sorun', m('c_olmaz'), m('c_olmazAlt')), h('a', { class: 'dugme birincil buyuk tam', href: adres('ayarlar', 'ceviri'), target: '_blank', 'data-odak': 'birincil' }, m('d_servisBagla'))];
+    if (cevirmenYok()) return [kartBasi('sorun', m('c_olmaz'), m('c_olmazAlt')), birincil(m('d_servisBagla'), () => git('servis'))];
     if (s.ceviri.hal === 'iniyor') return [kartBasi('hazirlik', m('c_iniyor'), m('c_iniyorAlt')), cubuk(s.ceviri.yuzde, m('k_ilerleme'), 8)];
     return [kartBasi(s.ceviri.hal === 'hata' ? 'sorun' : 'notr', m('c_eksik'), m(s.ceviri.hal === 'hata' ? 'c_hata' : 'c_eksikAlt')), birincil(m(s.ceviri.hal === 'hata' ? 'yenidenDene' : 'indir'), ceviriyiIndir)];
   }
@@ -135,7 +158,7 @@ async function basla(mode) {
   ceviriyiIndir();
   ayar.setup = { ...ayar.setup, mode };
   if (mode === 'altyazi') ayarYaz({ view: (ayar.view = 'altyazi') });
-  git('iniyor');
+  git(sorulacak() ? ilkAdim() : 'iniyor');
   ayar.setup = await kurulumYaz({ mode });
   paketleriIste();
 }
@@ -169,28 +192,40 @@ function indirmeHali() {
 
 let sonHal = '';
 function indirmeCiz() {
-  if (s.adim !== 'iniyor') return;
+  if (s.adim !== 'iniyor' && !asamada()) return;
   const { hal } = indirmeHali();
-  ciz();
-  if (sonHal !== hal && (hal === 'hata' || hal === 'duraklatildi')) duyur(kok.querySelector('h2').textContent);
+  if (asamada()) seritCiz(); // yalnız şerit yenilenir: yazılan anahtara ve okunan yazıya dokunulmaz
+  else ciz();
+  if (sonHal !== hal && (hal === 'hata' || hal === 'duraklatildi')) duyur(m(hal === 'duraklatildi' ? 'k_duraklatildi' : navigator.onLine === false ? 'k_koptu' : 'k_durdu'));
   sonHal = hal;
 }
 
 /** Her indirme adımından sonra: iki indirme de bittiyse kendiliğinden ölçüme, sonra "Hazır"a geçer. */
 async function ilerle() {
+  if (asamada()) {
+    if (s.adim === 'secim' && cevirmenYok()) return git('servis');
+    if (indirmeHali().hal === 'bitti' && !yalnizAltyazi() && !olculmus()) olc(); // seçim yapılırken hız da ölçülür, sonra beklenmez
+    return indirmeCiz();
+  }
   if (s.adim !== 'iniyor') return;
   if (indirmeHali().hal !== 'bitti' || !(s.ceviri.hal === 'var' || (await ceviriServisiVar()))) return indirmeCiz();
   if (s.geciyor) return; // paket haberleri art arda gelir, geçiş bir kez yapılır
   s.geciyor = true;
   if (!ayar.setup.done) ayar.setup = await kurulumYaz({ done: true });
   if (yalnizAltyazi()) return hazirOl();
-  if (['uygun', 'sinirda'].includes(cihazKaydi(ayar.setup)?.state)) return hazirOl(); // daha önce ölçülmüş
-  git('olcu');
-  const c = await cihaz();
-  s.cihaz = c;
+  if (olculmus()) return hazirOl();
+  if (!s.olculdu) git('olcu');
+  const c = await olc();
   if (c?.state === 'yetmiyor') return git('yavas');
   hazirOl(); // ölçülemediyse de sürer: ses dosyası burada, sonuç "Yardım"da yeniden denenebilir
 }
+const olculmus = () => ['uygun', 'sinirda'].includes(cihazKaydi(ayar.setup)?.state);
+const olc = () =>
+  (s.olcum ||= cihaz().then((c) => {
+    s.olculdu = true;
+    if (c?.state) ayar.setup = { ...ayar.setup, device: c };
+    return (s.cihaz = c);
+  }));
 async function altyaziyaGec() {
   await ayarYaz({ view: (ayar.view = 'altyazi') });
   ayar.setup = await kurulumYaz({ mode: 'altyazi' });
@@ -213,7 +248,168 @@ function hizYaz({ hal, inen }) {
   while (hiz.length > 2 && hiz.at(-1).t - hiz[0].t > 20000) hiz.shift();
 }
 
-// ---------------------------------------------------------------- 2. ekran: hazır
+// ---------------------------------------------------------------- çeviriyi kim yapsın? (indirme sürerken)
+
+const kutular = new Map(); // servis → anahtar kutusu; servisler arasında gezinirken yazılan kaybolmaz
+const serit = h('section', { class: 'serit' });
+
+/** Soruyu yanıtlar. Yanıt bir kez saklanır; sonra kalan indirmeye, o da bittiyse doğrudan "Hazır"a geçilir. */
+async function yanitla(yanit) {
+  if (!asamada()) return;
+  s.adim = 'iniyor';
+  ayar.setup = await kurulumYaz({ secim: yanit });
+  scrollTo(0, 0);
+  await ilerle();
+  if (s.adim === 'iniyor') duyur(kok.querySelector('.kart h2')?.textContent || '');
+}
+
+// "Yalnız bulut" diye bir yol yoktur: servis bağlıyken de hakkı bitince ya da yanıt vermeyince iş bilgisayara kalır (hibrit).
+function secim() {
+  const yer = (simge, yazi) => h('span', null, ikon(simge, 24), yazi);
+  const satirlar = (kim) => h('dl', null, ['ceviri', 'sure', 'giden'].map((k) => h('div', null, h('dt', null, m('k_r_' + k)), h('dd', null, oranli(`k_${kim}_${k}`, 'k_hibrit_oran')))));
+  const yolKarti = (kim, baslik, akis, yazi, tur, is, not) =>
+    h(
+      'section',
+      { class: 'panel yol', 'aria-labelledby': 'yol-' + kim },
+      h('h2', { id: 'yol-' + kim }, baslik),
+      h('p', { class: 'akis' }, akis),
+      satirlar(kim),
+      dugme(yazi, { tur, boy: 'buyuk', ek: 'tam', 'data-odak': 'yol-' + kim, 'aria-describedby': 'yol-not-' + kim, onclick: is }),
+      h('p', { class: 'not', id: 'yol-not-' + kim }, not),
+    );
+  return [
+    asamaBasi(m('k_yol'), [m('k_yolAlt'), ' ', h('a', { href: '#kalite-ad', class: 'atla', 'data-odak': 'kalite' }, m('v_kaliteBaslik'))], yalnizAltyazi() && m('k_yolAltyazi')),
+    h(
+      'div',
+      { class: 'yollar' },
+      yolKarti('hibrit', [m('k_yolHibrit'), h('small', null, ` (${m('k_onerilen')})`)], [yer('bulut', m('k_onceBulut')), ikon('sag'), yer('bilgisayar', m('k_sonraYerel'))], m('k_anahtarEkle'), 'birincil', () => git('servis'), m('k_anahtarNedir')),
+      yolKarti('yerel', m('k_yolYerel'), yer('bilgisayar', m('k_hepYerel')), m('k_yerelDevam'), 'ikincil', () => yanitla('yerel'), m('k_yerelSonra')),
+    ),
+    kaliteBolumu({ ses: !yalnizAltyazi(), sinif: 'panel' }),
+  ];
+}
+const asamaBasi = (baslik, ...altlar) => h('div', { class: 'asama-bas' }, h('h1', { tabindex: '-1' }, baslik), altlar.filter(Boolean).map((a) => h('p', { class: 'giris' }, a)));
+
+// Solda bütün servisler, sağda seçilenin adımları ve kutusu. Çıkış hep aynı yerde: bağlamadan da tek tıkla geçilir.
+function servisEkle() {
+  const yok = cevirmenYok();
+  const bagli = SERVISLER.some((x) => maske[x.id]);
+  const secili = servisBul(s.servis);
+  return [
+    yok ? asamaBasi(m('k_cevirmenYok'), m('k_cevirmenYokAlt'), yalnizAltyazi() && m('v_sesUretmez')) : asamaBasi(m('k_servisSec'), m('k_servisSecAlt')),
+    h(
+      'div',
+      { class: 'ekleme' },
+      h('div', { class: 'sol' }, h('div', { class: 'servisler', role: 'radiogroup', 'aria-label': m('k_servisler') }, ONERI.map(servisSecenegi)), oranlar(kalite({ ses: false }))),
+      sirala(h('section', { class: 'panel', 'aria-labelledby': 'panel-ad' }, maske[secili.id] ? baglandi(secili) : [h('h2', { id: 'panel-ad' }, m('k_ekle', { servis: secili.ad })), h('p', { class: 'not' }, m('k_anahtarNedir')), anahtarAdimlari(secili), kutu(secili)]), secili, 1),
+    ),
+    h(
+      'div',
+      { class: 'cikis' },
+      !yok && !bagli && dugme(m('k_geri'), { 'data-odak': 'geri', onclick: () => git('secim') }),
+      ceviriBagli(maske) || (bagli && !yok)
+        ? !maske[secili.id] && dugme(m('surdur'), { tur: 'ikincil', 'data-odak': 'cikis', onclick: () => yanitla('bulut') })
+        : dugme(m(yok ? 'k_simdiDegil' : 'k_yerelDevam'), { tur: 'ikincil', 'data-odak': 'cikis', 'aria-describedby': yok ? 'cikis-not' : null, onclick: () => yanitla(yok ? 'sonra' : 'yerel') }),
+      yok && !ceviriBagli(maske) && h('p', { class: 'not', id: 'cikis-not' }, m('k_simdiDegilAlt')),
+    ),
+  ];
+}
+
+/** Dar pencerede kutu, seçilen servisin hemen altına iner (yalnız görünen sıra; geniş pencerede etkisizdir). */
+function sirala(el, x, ek = 0) {
+  el.style.order = ONERI.indexOf(x) * 2 + ek;
+  return el;
+}
+
+function servisSecenegi(x) {
+  const yetmez = cevirmenYok() && !x.cevirir && !ceviriBagli(maske); // tek başına Türkçeyi başlatamaz
+  const oneri = siradaki(maske) === x;
+  const im = maske[x.id] ? m('v_bagli') : oneri && !yetmez ? m(ONERI.some((y) => maske[y.id]) ? 'v_sirada' : 'v_onerilen') : '';
+  const secenek = h('input', {
+    type: 'radio', name: 'servis', checked: s.servis === x.id, disabled: yetmez, 'data-odak': 'sec-' + x.id, 'aria-describedby': 'ozet-' + x.id,
+    onchange() {
+      s.servis = x.id;
+      ciz();
+    },
+  });
+  return sirala(
+    h(
+      'div',
+      { class: 'servis-sec' + (yetmez ? ' yetmez' : '') },
+      h('label', null, secenek, h('span', null, h('b', null, x.ad), im && h('small', null, ` (${im})`))),
+      h('div', { class: 'ozet', id: 'ozet-' + x.id }, h('p', null, m('v_is_' + x.id), yetmez && ' ' + m('k_tekBasinaYetmez')), h('dl', { class: 'bilgi' }, ozetSatirlari(x))),
+    ),
+    x,
+  );
+}
+
+function kutu(x) {
+  if (!kutular.has(x.id)) {
+    kutular.set(x.id, anahtarKutusu({
+      servis: x.id,
+      izinli: izinler[x.id],
+      async sonuc(limit) {
+        kutular.delete(x.id);
+        s.limitli[x.id] = limit;
+        maske = await anahtarOzeti();
+        if (s.adim !== 'servis') return; // bu arada "yalnız bilgisayarım" denmiş: anahtar yine de kayıtlı
+        s.servis = x.id;
+        ciz();
+        kok.querySelector('#panel-ad')?.focus();
+      },
+    }));
+  }
+  return kutular.get(x.id);
+}
+
+function baglandi(x) {
+  const yok = cevirmenYok();
+  const limit = s.limitli[x.id];
+  const digerCeviri = SERVISLER.some((y) => y !== x && y.cevirir && maske[y.id]);
+  const yeni = siradaki(maske);
+  const alt = limit ? (yok && x.cevirir && !digerCeviri ? 'k_bagliLimitOlmaz' : 'k_bagliLimitAlt') : yok && !digerCeviri ? 'k_bagliAltOlmaz' : 'k_bagliAlt';
+  return [
+    h('div', { class: 'bagli-bas' }, ikon(limit ? 'uyari' : 'tamam', 28), h('h2', { id: 'panel-ad', tabindex: '-1' }, m(limit ? 'k_bagliLimit' : 'k_bagli', { servis: x.ad }))),
+    h('p', null, m(alt)),
+    dugme(m('surdur'), { tur: 'birincil', boy: 'buyuk', ek: 'tam', 'data-odak': 'cikis', onclick: () => yanitla('bulut') }),
+    yeni && h(
+      'div',
+      { class: 'yedek' },
+      h('h3', null, m('k_yedek')),
+      h('p', null, m('k_neden_' + yeni.id)),
+      dugme(m('k_ekle', { servis: yeni.ad }), {
+        tur: 'ikincil', boy: 'kucuk', 'data-odak': 'yedek',
+        onclick() {
+          s.servis = yeni.id;
+          ciz();
+          kok.querySelector(`[data-odak="sec-${yeni.id}"]`)?.focus();
+        },
+      }),
+    ),
+  ];
+}
+
+/** Aşama açıkken indirmenin durumu: tek satır, sayfanın altında. Hiçbir düğmeyi kilitlemez. */
+function seritCiz() {
+  const o = indirmeHali();
+  const ceviriGerek = !cevirmenYok() && !ceviriBagli(maske);
+  const eylem = (yazi, is) => dugme(yazi, { tur: 'ikincil', boy: 'kucuk', 'data-odak': 'eylem', onclick: is });
+  const sayilar = [o.toplam > 0 && m('ikisi', { a: mb(o.inen), b: mb(o.toplam) }), o.hal === 'iniyor' && kalanSure(o)].filter(Boolean).join(' · ');
+  let hal, baslik, alt, sag, yuzde = o.yuzde;
+  if (o.hal === 'iniyor') [hal, baslik, alt, sag] = ['hazirlik', m('k_serit'), sayilar, dugme(m('duraklat'), { boy: 'kucuk', 'data-odak': 'eylem', onclick: paketDuraklat })];
+  else if (o.hal === 'duraklatildi') [hal, baslik, alt, sag] = ['notr', m('k_duraklatildi'), sayilar, eylem(m('surdur'), () => (ceviriyiIndir(), paketSurdur()))];
+  else if (o.hal === 'hata') [hal, baslik, alt, sag] = ['sorun', m(navigator.onLine === false ? 'k_koptu' : 'k_durdu'), m('k_koptuAlt'), eylem(m('yenidenDene'), () => (ceviriyiIndir(), paketleriIste()))];
+  else if (ceviriGerek && s.ceviri.hal === 'iniyor') [hal, baslik, alt, yuzde] = ['hazirlik', m('c_iniyor'), m('c_iniyorAlt'), s.ceviri.yuzde];
+  else if (ceviriGerek && s.ceviri.hal !== 'var') [hal, baslik, alt, sag, yuzde] = [s.ceviri.hal === 'hata' ? 'sorun' : 'notr', m('c_eksik'), m(s.ceviri.hal === 'hata' ? 'c_hata' : 'c_eksikAlt'), eylem(m(s.ceviri.hal === 'hata' ? 'yenidenDene' : 'indir'), ceviriyiIndir), null];
+  else [hal, baslik, alt, yuzde] = ['notr', m('k_seritBitti'), !yalnizAltyazi() && !cevirmenYok() && m('k_seritBittiAlt'), null];
+  serit.setAttribute('aria-label', m('k_ilerleme'));
+  yenile(serit, [
+    h('div', { class: 'serit-ic' }, yuz(32, hal), h('div', { class: 'ikili' }, h('span', null, baslik), alt && h('span', { class: 'alt sayi' }, alt)), sag),
+    yuzde !== null && cubuk(yuzde, m('k_ilerleme')),
+  ]);
+}
+
+// ---------------------------------------------------------------- son ekran: hazır
 
 function hazirOl() {
   s.adim = 'hazir';
@@ -254,7 +450,8 @@ function hazir() {
       ),
       video && h('p', { class: 'durum' }, m(video)),
       h('div', { class: 'sonra' }, h('div', null, m('k_sonra'), kisa.tus && h('small', null, m('k_kisayol', { tus: kisa.tus }))), kapsul()),
-      h('a', { class: 'dugme yalin kucuk iyilestir', href: adres('ayarlar', 'ceviri') }, m('k_iyilestir'), ikon('sag', 18)),
+      h('a', { class: 'dugme yalin kucuk iyilestir', href: adres('ayarlar', 'ceviri') }, m(ceviriBagli(maske) ? 'b_ceviri' : 'k_servisEkle'), ikon('sag', 18)),
+      h('p', { class: 'yapay' }, m(altyazi ? 'k_yapayAltyazi' : 'k_yapay')),
     ),
     altyazi
       ? altyaziOrnegi(ayar)
@@ -281,7 +478,7 @@ motorDinle({
   paketler(liste) {
     if (!ayar) return;
     paketListe = liste;
-    if (s.adim !== 'iniyor') return;
+    if (s.adim !== 'iniyor' && !asamada()) return;
     s.istekOlmadi = false;
     hizYaz(indirmeHali());
     ilerle();
@@ -292,11 +489,15 @@ motorDinle({
     ciz();
   },
 });
-ayarDinle((parca) => {
+ayarDinle(async (parca) => {
   if (!ayar) return;
   const { anahtarlar, ...yeni } = parca;
   Object.assign(ayar, yeni);
   if ('uiLang' in yeni || 'theme' in yeni) hepsiniCiz();
+  if (anahtarlar) {
+    maske = await anahtarOzeti();
+    if (s.adim === 'secim') ciz();
+  }
   if (anahtarlar || 'cloudOn' in yeni) ilerle(); // çeviri servisi bu arada öteki sekmede bağlandıysa
 });
 addEventListener('online', indirmeCiz);
@@ -304,21 +505,37 @@ addEventListener('offline', indirmeCiz);
 
 ayar = await ayarOku();
 hepsiniCiz();
-[paketListe, s.ceviri.hal, kisa] = await Promise.all([paketler(), ceviriDurumu(), kisayol()]);
+[paketListe, s.ceviri.hal, kisa, maske] = await Promise.all([paketler(), ceviriDurumu(), kisayol(), anahtarOzeti()]);
+izinler = Object.fromEntries(await Promise.all(SERVISLER.map(async (x) => [x.id, await izinVar(x.id)])));
 if (s.ceviri.hal === 'iniyor') s.ceviri.hal = 'yok'; // Chrome bizim izleyemediğimiz bir indirme yapıyor; tıklama onu izlenir kılar
 // Sayfa yenilense de Chrome kendi indirmesini sürdürür: bitince kişi boşuna "İndir"e basmasın, kurulum kendiliğinden ilerlesin.
 setInterval(async () => {
-  if (s.adim !== 'iniyor' || !['yok', 'hata'].includes(s.ceviri.hal) || (await ceviriDurumu()) !== 'var') return;
+  if ((s.adim !== 'iniyor' && !asamada()) || !['yok', 'hata'].includes(s.ceviri.hal) || (await ceviriDurumu()) !== 'var') return;
   s.ceviri = { hal: 'var', yuzde: 100 };
   ilerle();
 }, 2000);
 
-// Kaldığı yerden: "Başla"ya basılmışsa kart indirmeden, her şey bitmişse ikinci ekrandan açılır.
+// Kaldığı yerden: "Başla"ya basılmışsa sorudan (yanıtlandıysa indirmeden), her şey bitmişse son ekrandan açılır.
 // (İndirilenler ayarlardan silindiyse baştan başlar; kendiliğinden 250 MB inmez.)
 const kalan = indirmeOzeti(hedef());
+const ornekAdim = ornekSecim('adim');
 if (ayar.setup?.mode && (kalan.inen > 0 || kalan.hal !== 'bekliyor')) {
-  s.adim = 'iniyor';
+  s.adim = sorulacak() ? ilkAdim() : 'iniyor';
+  if (asamada()) ciz();
   if (kalan.hal === 'bekliyor') paketleriIste();
   else ilerle();
-} else if (ornekSecim('adim') === 'indirme') basla('yerel');
-else bak();
+} else if (['indirme', 'secim', 'servis'].includes(ornekAdim)) {
+  if (ornekAdim === 'indirme') ayar.setup = { ...ayar.setup, secim: 'yerel' };
+  basla(ornekSecim() === 'zayif' ? 'altyazi' : 'yerel');
+} else bak();
+
+// Örnek kip: ?adim=servis kutuyu açar, &servis=deepl başka servisi seçer, &dene=1 örnek anahtarı yapıştırıp bağlar (sonucu ?ornek= seçer).
+if (ornekAdim === 'servis') {
+  s.servis = servisBul(ornekSecim('servis'))?.id || s.servis;
+  git('servis');
+  ciz();
+  if (ornekSecim('dene')) {
+    kutu(servisBul(s.servis)).querySelector('input').value = await panoOku();
+    kutu(servisBul(s.servis)).requestSubmit();
+  }
+}

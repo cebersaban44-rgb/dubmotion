@@ -61,6 +61,8 @@ export function createCloudAsr({ keys = {}, order = ASR_ORDER, log = () => {}, o
   for (const id of usable) st[id] = { until: 0, dead: false, sent: [], ok: 0, fail: 0, ms: [], strikes: 0, audioS: 0, remaining: null };
   const stats = { calls: 0, fails: 0, audioS: 0, byProvider: {}, errors: [] };
   let cfAccount = keys.cloudflareAccount || null;
+  let closed = false;
+  const live = new Set(); // yoldaki istekler
 
   async function cfBase() {
     if (!cfAccount) {
@@ -73,6 +75,7 @@ export function createCloudAsr({ keys = {}, order = ASR_ORDER, log = () => {}, o
   async function call(id, f32) {
     const p = ASR_PROVIDERS[id];
     const ac = new AbortController();
+    live.add(ac);
     const to = setTimeout(() => ac.abort(), p.timeout);
     const t0 = now();
     const bytes = wav(f32);
@@ -116,6 +119,7 @@ export function createCloudAsr({ keys = {}, order = ASR_ORDER, log = () => {}, o
     } catch (e) {
       return { err: e?.name === 'AbortError' ? 'zaman aşımı' : 'ağ' };
     } finally {
+      live.delete(ac);
       clearTimeout(to);
     }
   }
@@ -130,6 +134,11 @@ export function createCloudAsr({ keys = {}, order = ASR_ORDER, log = () => {}, o
   return {
     get providers() {
       return usable;
+    },
+    // Kullanıcı servisleri kapattı ya da anahtarı sildi: ses artık gönderilmez, yoldaki istek kesilir.
+    close() {
+      closed = true;
+      for (const ac of live) ac.abort();
     },
     get available() {
       return usable.some(ready);
@@ -148,6 +157,7 @@ export function createCloudAsr({ keys = {}, order = ASR_ORDER, log = () => {}, o
     async transcribe(f32) {
       const sec = f32.length / 16000;
       for (const id of usable) {
+        if (closed) return null;
         if (!ready(id)) continue;
         const s = st[id];
         s.sent.push(now());

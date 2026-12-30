@@ -52,8 +52,8 @@
     'Türkçe açık': 'Turkish is on', 'Türkçe altyazı açık': 'Turkish subtitles are on', 'Türkçe kapalı': 'Turkish is off', 'Türkçe hazırlanıyor': 'Preparing Turkish', 'Buradan hazırlanıyor': 'Preparing from here', 'Beklemeden oynat': 'Play now', 'Beklenenden uzun sürüyor.': 'This is taking longer than expected.',
     'Bu video zaten Türkçe.': 'This video is already in Turkish.', 'Dil yanlış': 'Wrong language', 'Bu videonun kendi Türkçe sesi var.': 'This video has its own Turkish audio.', 'Bu video kendi Türkçe sesiyle oynuyor.': 'This video is already playing its own Turkish audio.', 'Onu aç': 'Play that', 'Dubmotion ile dinle': 'Use Dubmotion', 'Müzikte dublaj kapalı.': 'Dubbing is off for music.', 'Yine de dinle': 'Listen anyway', 'Videonun dilini anlayamadım.': 'I couldn’t tell the video’s language.', 'Dili seç': 'Choose it', 'Servis bağla': 'Add a service', 'Düzelt': 'Fix it', 'Bu yayının sesi önceden gelmiyor, Türkçe yetişemez.': 'This stream’s audio arrives too late for Turkish.',
     'Türkçe çeviri paketi eksik. Chrome bir kez indirecek.': 'The Turkish translation pack is missing. Chrome downloads it once.', 'İndir': 'Download', 'Çeviri paketi iniyor.': 'Downloading the translation pack.', 'Çeviri paketi inmedi. İnternet bağlantını kontrol et.': 'The translation pack didn’t download. Check your connection.', 'Yeniden dene': 'Try again',
-    'Bilgisayarın Türkçe sese yetişemiyor.': 'Your computer can’t keep up with the Turkish voice.', 'Altyazıya geç': 'Switch to subtitles', 'Türkçe ses durdu.': 'The Turkish voice stopped.', 'Türkçe başlatılamadı.': 'Turkish couldn’t start.', 'Dubmotion güncellendi. Sayfayı yenile.': 'Dubmotion was updated. Reload the page.', 'Sayfayı yenile': 'Reload', 'Kurulum bitmedi.': 'Setup isn’t finished.', 'Kuruluma dön': 'Back to setup', 'Bu bilgisayarın ekran kartı sese yetmiyor. Türkçe altyazı gösteriliyor.': 'This computer’s graphics card can’t produce the voice. Showing Turkish subtitles.',
-    'Canlıya döndün. Türkçe 30 saniye geriden gelir.': 'You’re back at live. Turkish runs 30 seconds behind.', '30 saniye geri al': 'Go back 30 seconds', 'Türkçe açık. Orijinal sesi buradan ayarlayabilirsin.': 'Turkish is on. You can adjust the original audio here.', 'Çeviri şu an zayıf: Chrome’un Türkçe paketi inmemiş.': 'Translation is weak right now: Chrome’s Turkish pack is missing.', 'Türkçe paketi iniyor. Dublaj bu arada sürer.': 'Downloading the Turkish pack. Dubbing continues meanwhile.',
+    'Bilgisayarın Türkçe sese yetişemiyor.': 'Your computer can’t keep up with the Turkish voice.', 'Altyazıya geç': 'Switch to subtitles', 'Türkçe ses durdu.': 'The Turkish voice stopped.', 'Türkçe başlatılamadı.': 'Turkish couldn’t start.', 'Dubmotion yeniden başladı. Sayfayı yenile.': 'Dubmotion restarted. Reload the page.', 'Sayfayı yenile': 'Reload', 'Kurulum bitmedi.': 'Setup isn’t finished.', 'Kuruluma dön': 'Back to setup', 'Bu bilgisayarın ekran kartı sese yetmiyor. Türkçe altyazı gösteriliyor.': 'This computer’s graphics card can’t produce the voice. Showing Turkish subtitles.',
+    'Canlıya döndün. Türkçe 30 saniye geriden gelir.': 'You’re back at live. Turkish runs 30 seconds behind.', '30 saniye geri al': 'Go back 30 seconds', 'Türkçe açık. Orijinal sesi buradan ayarlayabilirsin.': 'Turkish is on. You can adjust the original audio here.', 'Türkçe beklenmedik şekilde durdu.': 'Turkish stopped unexpectedly.', 'Türkçe durdu, kendiliğinden düzelmedi.': 'Turkish stopped and couldn’t recover on its own.', 'Yeniden başlat': 'Restart', 'Çeviri şu an zayıf: Chrome’un Türkçe paketi inmemiş.': 'Translation is weak right now: Chrome’s Turkish pack is missing.', 'Türkçe paketi iniyor. Dublaj bu arada sürer.': 'Downloading the Turkish pack. Dubbing continues meanwhile.',
   };
   const isEn = () => ui.prefs.uiLang === 'en'; // ürün Türkçe dinlemek isteyenler için: tarayıcının dili ne olursa olsun varsayılan Türkçe
   const _ = (t) => (typeof t === 'string' && isEn() ? EN[t] || t : t);
@@ -356,7 +356,7 @@ button.satir:hover,label.satir:hover{background:rgba(255,255,255,.08)}
         g = el('div', { class: 'kok sh' }, el('button', { type: 'button', class: 'daire ana', on: { click: toggle } }, mark(26)), el('span', { class: 'ad' }), el('button', { type: 'button', class: 'ok2 menu', 'aria-label': 'Türkçe menüsü', 'aria-haspopup': 'true', on: { click: () => open(ui.panel ? null : 'ana') } }, icon(I.sag, 16)));
       } else if (kind() === 'mini') g = el('button', { type: 'button', class: 'kok mini ana', on: { click: toggle } }, mark(20));
       else {
-        g = el('div', { class: 'kok kapsul' }, el('button', { type: 'button', class: 'tr ana', on: { click: toggle } }, mark(24), el('span', { class: 'yazi' }, el('b', { style: 'font-weight:inherit' }), el('span', { class: 'cizgi' }, el('i'))), el('span', { class: 'ipucu', 'aria-hidden': 'true' }, el('span', { class: 'im' }), el('kbd', {}, 'Alt+T'))),
+        g = el('div', { class: 'kok kapsul' }, el('button', { type: 'button', class: 'tr ana', on: { click: toggle } }, mark(24), el('span', { class: 'yazi' }, el('b', { style: 'font-weight:inherit' }), el('span', { class: 'cizgi' }, el('i'))), el('span', { class: 'ipucu', 'aria-hidden': 'true' }, el('span', { class: 'im' }), el('kbd'))),
           el('button', { type: 'button', class: 'ok menu', 'aria-label': 'Türkçe menüsü', 'aria-haspopup': 'true', on: { click: () => open(ui.panel ? null : 'ana') } }, icon(I.yukari, 20)));
       }
       r.append(g);
@@ -375,6 +375,8 @@ button.satir:hover,label.satir:hover{background:rgba(255,255,255,.08)}
     if (t && t.textContent !== _(label)) t.textContent = _(label);
     const im = g.querySelector('.im');
     if (im) im.textContent = _(tip);
+    const kb = g.querySelector('kbd'); // kullanıcının gerçek kısayolu (servis çalışanı söyler); yoksa hiç gösterilmez
+    if (kb) kb.hidden = !(kb.textContent = ui.prefs.shortcut || '');
     const bar = g.querySelector('.cizgi i');
     if (bar) bar.style.width = line === 'ilerleme' ? Math.round(100 * (ui.pct ?? 0.08)) + '%' : '';
   }
@@ -635,13 +637,15 @@ button.satir:hover,label.satir:hover{background:rgba(255,255,255,.08)}
   let forcedLang = null; // kullanıcının bu video için seçtiği dil
   // Türkçe, altyazı düğmesi gibi açık kalan bir seçimdir: araya Türkçe ya da müzik videosu girerse bekler, sonraki uygun videoda sürer.
   let carry = false;
+  const RELOAD = { key: 'yenile', text: 'Dubmotion yeniden başladı. Sayfayı yenile.', actions: [['Sayfayı yenile', () => location.reload()]] };
+  const RESTART = [['Yeniden başlat', () => start()], ['Sorun bildir', report]];
   async function start(extra = {}) {
     note(null);
     set({ state: 'dil', auto: !!extra.auto, why: null });
     const r = await ask('dub-start', { ...extra, mini: surface() === 'mini' });
     if (r?.ok || ui.state !== 'dil' || r?.error === 'iptal') return;
     if (r?.error === 'mesgul') return set({ state: 'kapali' }); // başka sekmede Türkçe sürüyor: kendiliğinden başlatma onu susturmaz
-    if (r?.gone || r === null) return stopWith('sorun', { key: 'yenile', text: 'Dubmotion güncellendi. Sayfayı yenile.', actions: [['Sayfayı yenile', () => location.reload()]] });
+    if (r?.gone || r === null) return stopWith('sorun', RELOAD);
     if (r?.error === 'kurulum') return stopWith('kurulum', { key: 'kurulum', text: 'Kurulum bitmedi.', actions: [['Kuruluma dön', () => ask('open', { page: 'karsilama' })]] });
     stopWith('sorun', { key: 'baslamadi', text: 'Türkçe başlatılamadı.', actions: [['Yeniden dene', () => start()], ['Sorun bildir', report]] });
   }
@@ -703,7 +707,7 @@ button.satir:hover,label.satir:hover{background:rgba(255,255,255,.08)}
   // Dil kapısının ve oturumun bildirdikleri (offscreen → köprü → burası)
   DM.onLang = (m) => {
     const now = DM.videoId?.();
-    if (m.videoId && now && m.videoId !== now) return; // önceki videonun haberi
+    if (m.videoId && now && m.videoId !== now && m.why !== 'bozuk') return; // önceki videonun haberi (motorun bozulması videoya bağlı değil)
     const name = langName(m.lang, m.name);
     const en = isEn();
     if (m.state === 'uygun') return set({ state: 'hazirlaniyor', lang: m.lang, langName: m.name, why: null });
@@ -724,12 +728,12 @@ button.satir:hover,label.satir:hover{background:rgba(255,255,255,.08)}
       'kendi-sesi': m.now ? ['olmaz', 'Bu video kendi Türkçe sesiyle oynuyor.', [['Dubmotion ile dinle', () => force('kendi')]]] : ['olmaz', 'Bu videonun kendi Türkçe sesi var.', [['Onu aç', () => document.dispatchEvent(new CustomEvent('dublaj:tr-track'))], ['Dubmotion ile dinle', () => force('kendi')]]],
       desteklenmiyor: ['olmaz', en ? `This video is in ${name}. We can’t translate it yet.` : `Bu video ${name}. Bu dili henüz çeviremiyoruz.`, [pickLang]],
       kapali: ['kapali', en ? `This video is in ${name}, which is experimental.` : `Bu video ${name}, deneme aşamasında.`, [['Yine de dinle', () => (setPref({ langs: [...new Set([...ui.prefs.langs, m.lang])] }), force(m.lang))]]],
-      'servis-gerek': ['olmaz', en ? `${name} needs a free service.` : `${name} için ücretsiz bir servis gerekiyor.`, [['Servis bağla', () => ask('open', { page: 'ayarlar', section: 'ceviri' })]]],
+      'servis-gerek': ['olmaz', en ? `${name} needs a free service.` : `${name} için ücretsiz bir servis gerekiyor.`, [['Servis bağla', () => ask('open', { page: 'ayarlar', section: 'yaziya' })]]],
       'emin-degil': ['kapali', 'Videonun dilini anlayamadım.', [['Dili seç', () => open('dil')]]],
       muzik: ['olmaz', 'Müzikte dublaj kapalı.', [['Yine de dinle', () => force('muzik')]]],
       canli: ['olmaz', 'Bu yayının sesi önceden gelmiyor, Türkçe yetişemez.', []],
       ceviri: ['kurulum', 'Türkçe çeviri paketi eksik. Chrome bir kez indirecek.', [['İndir', getMtPack]]],
-      hata: ['sorun', ui.started ? 'Türkçe ses durdu.' : 'Türkçe başlatılamadı.', [['Yeniden dene', () => start()], ['Sorun bildir', report]]],
+      hata: m.why === 'bozuk' ? ['sorun', 'Türkçe durdu, kendiliğinden düzelmedi.', RESTART] : ['sorun', ui.started ? 'Türkçe ses durdu.' : 'Türkçe başlatılamadı.', [['Yeniden dene', () => start()], ['Sorun bildir', report]]],
     }[m.state];
     if (!T) return;
     ask('dub-stop');
@@ -770,6 +774,11 @@ button.satir:hover,label.satir:hover{background:rgba(255,255,255,.08)}
     showSub(null);
     if (running()) set({ state: 'kapali', pct: null });
     else DM.onHold(null);
+  };
+  // Motorla bağlantı kendiliğinden koptu (köprü söyler). gone: eklenti yenilendi ya da kapandı; bu sekmedeki düğme sayfa yenilenmeden çalışamaz.
+  DM.onLost = (gone) => {
+    if (running()) return; // bu arada yeniden başlatıldı
+    stopWith('sorun', gone ? RELOAD : { key: 'koptu', text: 'Türkçe beklenmedik şekilde durdu.', actions: RESTART });
   };
   DM.note = (text, buttons) => note({ key: 'kopru', text, actions: buttons });
   DM.closeNote = close;

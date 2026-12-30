@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { checkFiles } from './check-public.mjs';
-import { MODEL_BASE, modelHosts } from './config.mjs';
+import { MODEL_BASE, modelHosts, modelSources } from './config.mjs';
 
 export const walk = (d, b = '') => fs.readdirSync(path.join(d, b), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(d, `${b}${e.name}/`) : [b + e.name]));
 
@@ -16,6 +16,17 @@ export const PERMISSIONS = ['offscreen', 'storage', 'system.memory', 'unlimitedS
 export const HOSTS = ['https://www.youtube.com/*'];
 // Asked for only when somebody connects the service.
 export const OPTIONAL_HOSTS = ['https://api-free.deepl.com/*', 'https://api.cloudflare.com/*', 'https://api.groq.com/*'];
+
+// The services the extension may connect to (connect-src in extension/manifest.json). The build adds where the models come from.
+export const CONNECT = ["'self'", 'https://api.groq.com', 'https://api-free.deepl.com', 'https://generativelanguage.googleapis.com', 'https://api.cloudflare.com'];
+const CONNECT_SRC = /(?<=^|;)\s*connect-src\s+([^;]*)/;
+export const connectSources = (policy) => (CONNECT_SRC.exec(policy || '')?.[1] || '').split(/\s+/).filter(Boolean);
+export function allowModels(manifest, base) {
+  const p = manifest.content_security_policy;
+  if (!connectSources(p?.extension_pages).length) throw new Error('manifest.json: content_security_policy has no connect-src');
+  p.extension_pages = p.extension_pages.replace(CONNECT_SRC, (d) => [d.trimEnd(), ...modelSources(base)].join(' '));
+  return manifest;
+}
 
 const MAX_MB = 90;
 
@@ -47,7 +58,7 @@ const ALLOWED = new Set([
   // used: the page, the services, and a name for stored files that is never looked up
   'www.youtube.com', 'api.groq.com', 'generativelanguage.googleapis.com', 'api.cloudflare.com', 'api-free.deepl.com', 'release-assets.githubusercontent.com', 'paket.invalid',
   // links people can open, licenses, name spaces
-  'console.groq.com', 'www.deepl.com', 'aistudio.google.com', 'dash.cloudflare.com', 'github.com', 'huggingface.co', 'www.apache.org', 'www.w3.org',
+  'console.groq.com', 'www.deepl.com', 'aistudio.google.com', 'dash.cloudflare.com', 'github.com', 'cebersaban44-rgb.github.io', 'chromewebstore.google.com', 'huggingface.co', 'www.apache.org', 'www.w3.org',
   // comments in the libraries
   'web.dev', 'rolldown.rs', 'pillow.readthedocs.io', 'jinja.palletsprojects.com', 'arxiv.org', 'numpy.org', 'pytorch.org', 'docs.python.org', 'en.wikipedia.org', 'developer.mozilla.org', 'bugzilla.mozilla.org', 'librosa.org', 'gist.github.com', 'stackoverflow.com', 'docs.scipy.org',
 ]);
@@ -63,6 +74,18 @@ export function inspectText(name, text, { local = false } = {}) {
   return [...new Set(out)];
 }
 
+// The files a package is made of. Anything else (a backup, a log, a note) stops the build.
+const EXPECTED = [
+  /^(manifest\.json|paketler\.json|third-party-notices\.txt|offscreen\.html|sw\.js|yt-(mse|main|bridge|ui)\.js)$/,
+  /^assets\/(offscreen|(asr|spk|tiny|tts|vad)\.worker)-[\w-]+\.js$/,
+  /^ui\/[a-z]+\.(js|html|css)$/,
+  /^ui\/simge(-acik)?\.svg$/,
+  /^icons\/simge(-acik)?-\d+\.png$/,
+  /^_locales\/(tr|en)\/messages\.json$/,
+  /^rt\/ort(-tf)?\/ort-wasm-simd-threaded(\.(jsep|asyncify))?\.(mjs|wasm)$/,
+  /^models\//, // looked at below
+];
+
 export function inspectPackage(dir, { base, local = false }) {
   const files = walk(dir);
   if (!files.includes('manifest.json')) return ['manifest.json: missing, is this a built extension?'];
@@ -71,15 +94,19 @@ export function inspectPackage(dir, { base, local = false }) {
   const out = checkFiles(dir, files, { shipped: !local });
   for (const f of files) if (/\.(js|mjs|html|json|css)$/.test(f)) out.push(...inspectText(f, read(f), { local }));
 
+  for (const f of files) if (!EXPECTED.some((re) => re.test(f))) out.push(`${f}: not one of the files a package is made of`);
+
   const same = (a, b) => JSON.stringify([...(a || [])].sort()) === JSON.stringify([...b].sort());
   if (!same(m.permissions, PERMISSIONS)) out.push(`manifest.json: permissions are [${m.permissions}], tools/package.mjs says [${PERMISSIONS}]`);
   const hosts = [...HOSTS, ...(local ? [`${new URL(base).origin}/*`] : modelHosts(base))];
   if (!same(m.host_permissions, hosts)) out.push(`manifest.json: host_permissions should be [${hosts.join(', ')}]`);
   if (!same(m.optional_host_permissions, OPTIONAL_HOSTS)) out.push(`manifest.json: optional_host_permissions should be [${OPTIONAL_HOSTS.join(', ')}]`);
+  const sources = [...CONNECT, ...modelSources(base)];
+  if (!same(connectSources(m.content_security_policy?.extension_pages), sources)) out.push(`manifest.json: connect-src should be [${sources.join(' ')}]`);
   if (!local && m.name !== 'Dubmotion' && !/^__MSG_\w+__$/.test(m.name)) out.push(`manifest.json: the name is "${m.name}"`);
   if (JSON.stringify(m).includes('__MSG_') && !files.includes(`_locales/${m.default_locale}/messages.json`)) out.push('manifest.json: it uses __MSG_ texts, but _locales or default_locale is missing');
 
-  const named = [m.background?.service_worker, m.action?.default_popup, m.options_page, ...Object.values(m.icons || {}), ...Object.values(m.action?.default_icon || {}), ...(m.content_scripts || []).flatMap((c) => [...(c.js || []), ...(c.css || [])]), 'offscreen.html', 'paketler.json', 'third-party-notices.txt', ...['tinyasr', 'tinyasr-relaxed'].map((n) => `models/tinyasr/${n}.wasm`), ...['mjs', 'wasm'].flatMap((x) => [`rt/ort/ort-wasm-simd-threaded.jsep.${x}`, `rt/ort-tf/ort-wasm-simd-threaded.asyncify.${x}`])];
+  const named = [m.background?.service_worker, m.action?.default_popup, m.options_page, ...Object.values(m.icons || {}), ...Object.values(m.action?.default_icon || {}), ...(m.content_scripts || []).flatMap((c) => [...(c.js || []), ...(c.css || [])]), 'offscreen.html', 'paketler.json', 'third-party-notices.txt', ...['tinyasr', 'tinyasr-relaxed'].map((n) => `models/tinyasr/${n}.wasm`), ...['mjs', 'wasm'].flatMap((x) => [`rt/ort/ort-wasm-simd-threaded.jsep.${x}`, `rt/ort/ort-wasm-simd-threaded.${x}`, `rt/ort-tf/ort-wasm-simd-threaded.asyncify.${x}`])];
   for (const f of named.filter(Boolean)) if (!files.includes(f)) out.push(`${f}: needed, but not in the package`);
   for (const f of files) if (f.startsWith('models/') && !/^models\/tinyasr\/tinyasr(-relaxed)?\.wasm$/.test(f)) out.push(`${f}: models do not belong in the package`);
 

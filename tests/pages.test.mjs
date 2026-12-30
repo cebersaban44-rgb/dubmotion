@@ -34,12 +34,21 @@ test('every text a page asks for by name exists', () => {
   for (const f of scripts.filter((x) => x !== 'metin.js')) for (const [, k] of read(f).matchAll(/\bm\('([\w]+)'[,)]/g)) if (!(k in METIN.tr)) missing.push(`${f}: ${k}`);
   assert.deepEqual(missing, []);
 });
-test('"Send on GitHub" fills in fields the form has', () => {
-  const fields = /\{\s*template: '([\w.-]+)',([^\n]*)\}/.exec(read('ayarlar.js'));
-  assert.ok(fields, 'the link to the form was not found in ayarlar.js');
-  const form = fs.readFileSync(path.join(UI, '../../.github/ISSUE_TEMPLATE', fields[1]), 'utf8');
-  const ids = [...form.matchAll(/^\s+id: (\w+)/gm)].map((m) => m[1]);
-  const sent = [...fields[2].matchAll(/(?:^|, | )(\w+): /g)].map((m) => m[1]).filter((k) => k !== 'title');
-  assert.ok(sent.length >= 2);
-  assert.deepEqual(sent.filter((k) => !ids.includes(k)), []);
+const form = (f) => fs.readFileSync(path.join(UI, '../../.github/ISSUE_TEMPLATE', f), 'utf8');
+test('"Send on GitHub" fills in fields the forms have', () => {
+  const links = [...read('ayarlar.js').matchAll(/\{\s*template: '([\w.-]+)',([^\n]*)\}/g)];
+  assert.deepEqual(links.map((m) => m[1]).sort(), ['bug.yml', 'translation.yml'], 'the links to the forms in ayarlar.js');
+  for (const [, file, fields] of links) {
+    const ids = [...form(file).matchAll(/^\s+id: (\w+)/gm)].map((m) => m[1]);
+    const sent = [...fields.matchAll(/(?:^|, | )(\w+): /g)].map((m) => m[1]).filter((k) => k !== 'title');
+    assert.ok(sent.length >= 2, file);
+    assert.deepEqual(sent.filter((k) => !ids.includes(k)), [], file);
+  }
+});
+test('the box a page names is on the form for translations', () => {
+  const labels = [...form('translation.yml').matchAll(/^\s+label: (.+)$/gm)].map((m) => m[1]);
+  for (const t of [METIN.tr, METIN.en]) {
+    const box = /[“"]([^”"]+)[”"]/.exec(t.r_githubKayitCeviri)?.[1];
+    assert.ok(box && labels.some((l) => l.split(' / ').includes(box)), String(box));
+  }
 });

@@ -21,7 +21,8 @@
 #
 # The very first version is uploaded by hand: the item, its texts, pictures
 # and privacy answers are made in the dashboard. Until the secret is set, the
-# Submit job says so and ends well, and the zip is uploaded by hand.
+# Submit job stops and says so: the GitHub release stays a draft, and the zip
+# is uploaded by hand.
 name: Chrome Web Store
 
 on:

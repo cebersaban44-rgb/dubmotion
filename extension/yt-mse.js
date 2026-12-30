@@ -4,12 +4,15 @@
 // Ana dünyada (MAIN world) document_start'ta çalışır; sonuçları sayfa olaylarıyla köprüye verir.
 (() => {
   const ID = { EBML: 0x1a45dfa3, SEGMENT: 0x18538067, CLUSTER: 0x1f43b675, TIMECODE: 0xe7, INFO: 0x1549a966, SCALE: 0x2ad7b1, DURATION: 0x4489 };
+  const LEN_TOL = 0.012; // sn; ses dosyasındaki süre ile YouTube'un yazdığı süre (ölçüm: milisaniyesine kadar aynı)
   const MAX_BYTES = 12 * 1024 * 1024; // akış başına bellek sınırı (~10 dk opus)
-  const streams = []; // { sid, mime, init, scale, duration, clusters: [{tc, bytes}], pending, total }
+  const streams = []; // { sid, mime, init, scale, duration, clusters: [{tc, bytes}], pending, total, vid, ms }
   let active = false;
+  let want = ''; // dublajı süren video (köprü söyler); motora yalnız onun sesi gider
   let nextSid = 1;
   const diag = { streams, appends: 0, errors: [] };
-  if (location.hash.includes('dublaj-tani')) window.__dublajMse = diag; // yalnız denemede
+  const DENEME = false; // deneme anahtarları (docs/ARCHITECTURE.md)
+  if (DENEME && location.hash.includes('dublaj-tani')) window.__dublajMse = diag;
 
   // EBML: ID (işaret bitleri korunur) ve boyut (işaret biti atılır) okuma
   function readId(u8, p) {
@@ -40,6 +43,7 @@
     return -1;
   }
   function readUint(u8, p, n) {
+    if (!(n >= 0 && n <= 8)) return NaN; // bozuk dosya: dev bir boy yazıyorsa döngüye girilmez
     let v = 0;
     for (let i = 0; i < n; i++) v = v * 256 + u8[p + i];
     return v;
@@ -104,9 +108,9 @@
         const tid = readId(u8, body);
         if (tid && tid.id === ID.TIMECODE) {
           const ts = readSize(u8, body + tid.len);
-          tc = readUint(u8, body + tid.len + ts.len, ts.size);
+          if (ts) tc = readUint(u8, body + tid.len + ts.len, ts.size);
         }
-        out.push({ tc, bytes: u8.slice(p, p + head + size) });
+        if (Number.isFinite(tc)) out.push({ tc, bytes: u8.slice(p, p + head + size) });
         p += head + size;
       } else if (id.id === ID.SEGMENT || id.id === ID.EBML) {
         // yeni init gömülü geldiyse: segment başlığının içine gir
@@ -116,7 +120,7 @@
         p += head + sz.size; // Cues, Void vb. atla
       }
     }
-    st.pending = u8.slice(p);
+    st.pending = u8.length - p > MAX_BYTES ? new Uint8Array(0) : u8.slice(p);
     return out;
   }
 
@@ -186,7 +190,7 @@
         done = b.end;
       } else if (!frag && head === null) done = b.end; // styp, sidx, emsg: atla
     }
-    st.pending = u.slice(done);
+    st.pending = u.length - done > MAX_BYTES ? new Uint8Array(0) : u.slice(done);
     return out;
   }
 
@@ -200,13 +204,91 @@
     return btoa(s);
   }
 
+  // ---- Hangi ses hangi videonun? Oynatıcı bir sekmede önceki videonun, reklamların ve sıradaki Shorts'un sesini de indirir. Hepsi
+  // motora gidince motor, reklam sürerken en uzun olanı seçiyor, yeni video önceki videonun sözleriyle başlıyordu.
+  // Ses dosyasının süresi YouTube'un yanıtında milisaniyesine kadar yazar: akış, süresi uyan videoya bağlanır.
+  const lens = new Map(); // video → ses dosyalarının süreleri (sn)
+  const playerEl = () => (location.pathname.startsWith('/shorts/') && document.getElementById('shorts-player')) || document.getElementById('movie_player');
+  const learn = (r) => {
+    const id = r?.videoDetails?.videoId;
+    const d = (r?.streamingData?.adaptiveFormats || []).filter((f) => /^audio/.test(f.mimeType || '')).map((f) => f.approxDurationMs / 1000).filter((x) => x > 0);
+    if (!id || !d.length) return;
+    lens.set(id, [...new Set(d)]);
+    if (lens.size > 30) lens.delete(lens.keys().next().value);
+  };
+  const playerId = () => {
+    try {
+      return playerEl()?.getVideoData?.()?.video_id || '';
+    } catch {
+      return '';
+    }
+  };
+  const pageId = () => new URL(location.href).searchParams.get('v') || (location.pathname.match(/^\/(?:shorts|live)\/([\w-]{6,})/) || [])[1] || playerId();
+  function lensOf(id) {
+    if (!lens.has(id)) {
+      try {
+        learn(window.ytInitialPlayerResponse);
+        learn(playerEl()?.getPlayerResponse?.());
+      } catch {}
+    }
+    return lens.get(id) || null;
+  }
+  const attached = (st) => !!st.ms?.deref?.() && st.ms.deref().readyState !== 'closed'; // hâlâ bir oynatıcıya bağlı mı
+  // Süreden tanınamıyorsa (canlı yayın, süresi yazmayan yanıt): reklam yokken oynatıcıya bağlı ve süresi videonunkine uyan akış.
+  function onScreen(st, id) {
+    const p = playerEl();
+    if (!p || p.matches('.ad-showing, .ad-interrupting') || playerId() !== id || !attached(st)) return false;
+    if (st.duration !== null && lens.has(id) && !lens.get(id).some((d) => Math.abs(d - st.duration) < 1)) return false;
+    const v = (p.querySelector('video.html5-main-video') || p.querySelector('video'))?.duration;
+    return st.duration === null || (Number.isFinite(v) && Math.abs(v - st.duration) < 1);
+  }
+  function claim(id) {
+    if (!id) return;
+    const L = lensOf(id);
+    const exact = (st) => st.duration !== null && !!L?.some((d) => Math.abs(d - st.duration) < LEN_TOL);
+    // Süresi birebir aynı iki Shorts art arda gelirse, önceden inen ikincisi birinciye yazılmıştır: iki akıştan yenisi geri alınır.
+    if (!streams.some((s) => s.vid === id)) {
+      const same = streams.filter((s) => s.vid && s.vid !== id && attached(s) && exact(s));
+      if (same.length > 1) same.at(-1).vid = id;
+    }
+    for (const st of streams) if (!st.vid && st.init && (exact(st) || onScreen(st, id))) st.vid = id;
+  }
+  // Geçilmiş videoların ve biten reklamların sesi bellekten atılır (sekme açık kaldıkça video başına 12 MB'a kadar birikiyordu).
+  function prune() {
+    const now = pageId();
+    for (let i = streams.length - 1; i >= 0; i--) {
+      const st = streams[i];
+      if (st.vid ? st.vid === now || st.vid === want : attached(st)) continue;
+      streams.splice(i, 1);
+      st.clusters = [];
+      st.total = 0;
+    }
+  }
+  // İstenen videonun daha önce gönderilmemiş sesi
+  function flush() {
+    if (!active) return;
+    claim(want);
+    for (const st of streams) {
+      if (st.vid !== want || st.sentTo === want) continue;
+      st.sentTo = want;
+      st.sentInit = -1;
+      // Önce izlenen yerden sonrası: uzun izlenmiş videoda baştaki dakikaların çözülmesi beklenmesin
+      const p = playerEl();
+      const t = playerId() === want && !p.matches('.ad-showing, .ad-interrupting') ? (p.querySelector('video.html5-main-video') || p.querySelector('video'))?.currentTime || 0 : 0;
+      const at = (c) => (c.tc * st.scale) / 1e9 + (c.off || 0);
+      const list = [...st.clusters.filter((c) => at(c) >= t - 20), ...st.clusters.filter((c) => at(c) < t - 20)];
+      for (let i = 0; i < list.length; i += 6) emit(st, list.slice(i, i + 6));
+    }
+  }
+
   function emit(st, clusters) {
-    if (!active || !clusters.length) return;
+    if (!active || !clusters.length || st.sentTo !== want) return;
     const scale = st.scale / 1e9;
     document.dispatchEvent(
       new CustomEvent('dublaj:audio', {
         detail: JSON.stringify({
           sid: st.sid,
+          vid: st.vid,
           duration: st.duration,
           init: st.sentInit === st.initVer ? null : b64(st.init),
           initVer: st.initVer,
@@ -222,7 +304,8 @@
     const sb = origAdd.call(this, mime);
     if (!/^audio\/(webm|mp4)/i.test(mime)) return sb; // webm/opus (videolar) ya da mp4/AAC (canlı yayın)
     const mp4 = /^audio\/mp4/i.test(mime);
-    const st = { sid: nextSid++, mime, init: null, initVer: 0, sentInit: -1, scale: 1e6, duration: null, clusters: [], pending: new Uint8Array(0), total: 0 };
+    const st = { sid: nextSid++, mime, init: null, initVer: 0, sentInit: -1, scale: 1e6, duration: null, clusters: [], pending: new Uint8Array(0), total: 0, vid: '', sentTo: null, ms: new WeakRef(this) };
+    prune();
     streams.push(st);
     const origAppend = sb.appendBuffer;
     sb.appendBuffer = function (data) {
@@ -245,13 +328,24 @@
           st.pending = concat(st.pending, u8);
         }
         const got = mp4 ? extractMp4(st) : extract(st);
+        if (st.len && st.duration && Math.abs(st.duration - st.len) > 0.75) {
+          // aynı kanal başka içerik için yeniden kullanıldı: eski içeriğin sesi atılır
+          st.clusters = [];
+          st.total = 0;
+          st.vid = '';
+          st.sentTo = null;
+        }
+        st.len = st.duration;
+        if (!streams.includes(st)) streams.push(st); // listeden atılmıştı ama oynatıcı kanalı kullanmayı sürdürüyor
         if (mp4 && st.off) for (const c of got) c.off = st.off;
         for (const c of got) {
           st.clusters.push(c);
           st.total += c.bytes.length;
         }
         while (st.total > MAX_BYTES && st.clusters.length > 1) st.total -= st.clusters.shift().bytes.length;
-        emit(st, got);
+        if (!st.vid) claim(pageId());
+        if (active && st.sentTo !== want) flush();
+        else emit(st, got);
       } catch (e) {
         console.log('[dublaj-mse] hata', String(e));
         diag.errors.push(String(e));
@@ -261,16 +355,27 @@
     return sb;
   };
 
-  // Köprü dublajı başlatınca: o ana kadar tamponlananları gönder, sonra yenileri akıt.
-  document.addEventListener('dublaj:audio-start', () => {
+  // Köprü dublajı başlatınca ve video değişince: o videonun tamponlanan sesi gönderilir, sonra yenisi akar. Hangi videonun olduğu daha belli
+  // olmayan ses (yanıt gecikti, reklam sürüyor) bekletilir; belli olunca gider.
+  let timer = 0;
+  document.addEventListener('dublaj:audio-start', (e) => {
     active = true;
-    for (const st of streams) {
-      if (!st.init) continue;
-      st.sentInit = -1;
-      for (let i = 0; i < st.clusters.length; i += 6) emit(st, st.clusters.slice(i, i + 6));
-    }
+    want = e.detail?.videoId || pageId();
+    for (const st of streams) st.sentTo = null;
+    flush();
+    clearInterval(timer);
+    timer = setInterval(flush, 300);
   });
   document.addEventListener('dublaj:audio-stop', () => {
     active = false;
+    clearInterval(timer);
+    want = '';
+  });
+  document.addEventListener('yt-navigate-finish', (e) => {
+    try {
+      learn(e.detail?.response?.playerResponse);
+      claim(pageId());
+      prune();
+    } catch {}
   });
 })();

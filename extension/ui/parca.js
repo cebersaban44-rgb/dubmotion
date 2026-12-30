@@ -1,7 +1,7 @@
 // Üç sayfanın ortak parçaları: öğe kurucu, simgeler, ürünün yüzü (ü), anahtar, bölmeli seçim, katlama, ilerleme, anahtar kutusu.
 // Metinler hep metin düğümü olarak eklenir; hiçbir yerde HTML yazısı yorumlanmaz.
-import { m, sayi } from './metin.js';
-import { servisBul, anahtarDene, anahtarKaydet, panoOku, izinIste, izinAdresi } from './api.js';
+import { m, sayi, yenilikler } from './metin.js';
+import { servisBul, anahtarDene, anahtarKaydet, panoOku, izinIste, izinAdresi, degisiklikAdresi, yenilikGoruldu } from './api.js';
 
 /** h('button', { class: 'dugme', onclick: f, 'aria-label': '…' }, 'yazı', öğe) */
 export function h(etiket, ozellik, ...cocuklar) {
@@ -40,6 +40,9 @@ const SIMGE = {
   asagi: [yol('M7 9.5l5 5 5-5')],
   sag: [yol('M9.5 7l5 5-5 5')],
   oynat: [yol('M8 5.5v13l10.5-6.5z', { fill: 'currentColor' })],
+  kapat: [yol('M7 7l10 10M17 7L7 17')],
+  bulut: [yol('M7 18.5h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 11.6 3.5 3.5 0 0 0 7 18.5z')],
+  bilgisayar: [['rect', { x: 3.5, y: 5, width: 17, height: 11.5, rx: 1.75 }], yol('M12 16.5V20M8.5 20h7')],
 };
 export const ikon = (ad, boyut = 20) =>
   svg(
@@ -119,7 +122,6 @@ export function bolmeliSatir({ ad, alt, ...secim }) {
 
 // Açık katlamalar hatırlanır ki sayfa yeniden çizilince kapanmasın.
 const acikKatlar = new Set();
-export const katAc = (kim) => acikKatlar.add(kim);
 /** Kapalı duran ayrıntı: başlığına basınca açılır. */
 export const katla = (kim, baslik, ...ic) =>
   h(
@@ -128,6 +130,20 @@ export const katla = (kim, baslik, ...ic) =>
     h('summary', { 'data-odak': 'kat-' + kim }, h('span', null, baslik), ikon('asagi')),
     h('div', { class: 'katla-ic' }, ic),
   );
+
+/** Dar pencerede kendi içinde yana kayan tablo. oranlar: sütun genişlikleri */
+export function tablo(basliklar, satirlar, oranlar) {
+  return h(
+    'div',
+    { class: 'tablo-kutu', tabindex: '0', role: 'group', 'aria-label': basliklar.join(', ') },
+    h(
+      'table',
+      { class: 'tablo' },
+      h('thead', null, h('tr', null, basliklar.map((b, i) => h('th', { scope: 'col', width: oranlar[i] }, b)))),
+      h('tbody', null, satirlar.map(([ilk, ...kalan]) => h('tr', null, h('th', { scope: 'row' }, ilk), kalan.map((k) => h('td', null, k))))),
+    ),
+  );
+}
 
 /** tur: birincil | ikincil | yalin; boy: kucuk | (boş) | buyuk */
 export const dugme = (yazi, { tur = 'yalin', boy = '', ek = '', ...ozellik } = {}, ...cocuklar) =>
@@ -151,6 +167,18 @@ export function cubuk(yuzde, etiket, kalinlik = 4) {
   const el = h('div', etiket ? { class: 'cubuk', role: 'progressbar', 'aria-label': etiket, 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': y } : { class: 'cubuk', 'aria-hidden': 'true' }, dolu);
   el.style.height = kalinlik + 'px';
   return el;
+}
+
+/** Güncellemeden sonra pencerenin ve ayarların başında bir kez duran haber (api.js yenilikSurumu). kapat(): kartı kaldırır */
+export function yenilikKarti(surum, kapat) {
+  const id = kimlik('yenilik');
+  return h(
+    'section',
+    { class: 'yenilik', 'aria-labelledby': id },
+    h('div', { class: 'yenilik-bas' }, h('b', { id }, m('n_yeni', { surum })), dugme('', { boy: 'kucuk', 'aria-label': m('n_yeniKapat'), 'data-odak': 'yenilik', onclick: kapat }, ikon('kapat'))),
+    h('ul', { role: 'list' }, yenilikler(surum).map((cumle) => h('li', null, cumle))),
+    degisiklikAdresi() && disBaglanti(m('n_butunListe'), degisiklikAdresi(), { boy: 'kucuk', onclick: yenilikGoruldu }),
+  );
 }
 
 export const temaUygula = (tema) => {
@@ -242,7 +270,8 @@ export const hataYazisi = (tur) => (HATA[tur] || HATA.gecersiz).map((k) => m(k))
 /**
  * Anahtar ekleme: yapıştır → neyin nereye gideceğini oku → "Kabul et ve bağla" → Chrome'un izin sorusu → deneme → kayıt.
  * Çalışırsa (ya da yalnız hakkı bitmişse) onay tarihiyle birlikte kaydedilir. İzin verilmezse DeepL ve Cloudflare bağlanmaz;
- * Groq bağlanır, yalnız kalan hakkı okunamaz. izinli: adrese zaten izin var, Chrome sormayacak. sonuc(limitMi) · vazgec()
+ * Groq bağlanır, yalnız kalan hakkı okunamaz. izinli: adrese zaten izin var, Chrome sormayacak. sonuc(limitMi) · vazgec() (verilmezse
+ * "Vazgeç" düğmesi çıkmaz: çıkış yolu sayfanın kendisindedir)
  */
 export function anahtarKutusu({ servis, izinli, sonuc, vazgec }) {
   const id = kimlik('anahtar');
@@ -314,7 +343,7 @@ export function anahtarKutusu({ servis, izinli, sonuc, vazgec }) {
     h('div', { class: 'kutu-sira' }, kutu, dugme(m('a_yapistir'), { tur: 'ikincil', boy: 'kucuk', 'data-odak': 'yapistir-' + servis, onclick: yapistir })),
     h('div', { class: 'gider' }, h('b', null, m('v_neGider')), h('p', null, m('v_gider_' + servis)), h('p', null, m('v_gider_ortak'))),
     izinAdresi(servis) && !izinli && h('p', { class: 'izin' }, m('a_izinSatiri', { adres: izinAdresi(servis) })),
-    h('div', { class: 'kutu-sira' }, bagla, dugme(m('vazgec'), { boy: 'kucuk', 'data-odak': 'vazgec', onclick: vazgec })),
+    h('div', { class: 'kutu-sira' }, bagla, vazgec && dugme(m('vazgec'), { boy: 'kucuk', 'data-odak': 'vazgec', onclick: vazgec })),
     alt,
   );
 }

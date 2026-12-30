@@ -7,9 +7,19 @@ commit → pull request → main → tag v1.2.0 → GitHub builds the zip → yo
        → the store reviews it (a few days) → Chrome updates everybody (within hours)
 ```
 
-## Each version
+**That is the plan, and not yet how it works.** The release build stops until the speech models have a public address ([MODELS.md](MODELS.md)). Until then a version goes out [by hand](#for-now-by-hand).
 
-1. On a branch, raise the version in `package.json` and `extension/manifest.json`, and move the **Unreleased** lines of both changelogs under `## [1.2.0] - 2027-01-15`. Merge it when CI is green.
+## For now: by hand
+
+1. Raise the version (`npm version 1.0.2 --no-git-tag-version`, and the same number in `extension/manifest.json`) and write both changelogs under `## [1.0.2] - Unreleased` and `## [1.0.2] - Yayınlanmadı`.
+2. Merge it into `main` when CI is green. If `site/` changed, the website is published now. A version that opens a new page of the website goes to the store only after that page is live.
+3. The maintainer makes the package on their own computer, with the models inside, tries it, and uploads it in the developer dashboard.
+4. On the day it goes to the store: `node tools/check-version.mjs --date 2027-01-15` writes the day into both changelogs. Merge that too.
+5. Do not push a version tag: the **Release** run would stop at the build.
+
+## Each version, once the models are public
+
+1. On a branch, raise the version in `package.json`, `package-lock.json` and `extension/manifest.json`, and put the day into both changelogs with `node tools/check-version.mjs --date 2027-01-15`. Merge it when CI is green.
 2. Tag that commit on `main` and push the tag:
    ```
    git tag v1.2.0 && git push origin v1.2.0
@@ -36,5 +46,6 @@ commit → pull request → main → tag v1.2.0 → GitHub builds the zip → yo
    - **Deployment branches and tags:** the tag pattern `v*` and the branch `main`.
    - **Secret** `CWS_SERVICE_ACCOUNT_JSON`: the whole JSON file. Then delete the file from your computer.
    - **Variables** `CWS_PUBLISHER_ID` (dashboard › Publisher › Settings) and `CWS_ITEM_ID` (the item's **Package** tab).
+5. **Website.** **Settings › Pages › Build and deployment › Source: GitHub Actions.** From then on `.github/workflows/pages.yml` publishes `site/` at <https://cebersaban44-rgb.github.io/dubmotion/> whenever it changes on `main`.
 
 The store's visibility (unlisted, public) is changed in the dashboard, and the first version after such a change is published there by hand.
