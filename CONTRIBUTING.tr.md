@@ -27,14 +27,14 @@ Yardımın için teşekkürler. Kayıtları, tartışmaları ve değişiklik ist
 
 ## Kurulum
 
-Chrome ve Node.js 24 gerekir.
+Chrome, Node.js 24, 8 GB bellek ve yeterli bir ekran kartı gerekir.
 
 ```
 npm ci
-npm run build -- --local   # dist/extension-local klasörünü yapar
+npm run build   # dist/extension klasörünü yapar
 ```
 
-`chrome://extensions` sayfasında **Geliştirici modu**nu aç, **Paketlenmemiş öğe yükle**ye bas ve `dist/extension-local` klasörünü seç. Konuşma modellerinin henüz herkese açık bir adresi yok; bu yüzden kaynaktan derlenen eklentide kurulum bitmez, seslendirme de olmaz ([nedeni](docs/MODELS.md), İngilizce). Sayfalar açılır, aşağıdaki testler de model istemez. İlk okunacak belge: [parçalar birlikte nasıl çalışıyor](docs/ARCHITECTURE.md) (İngilizce). Değişiklikten sonra yeniden derle ve eklentinin kartındaki yenile okuna bas.
+`chrome://extensions` sayfasında **Geliştirici modu**nu aç, **Paketlenmemiş öğe yükle**ye bas ve `dist/extension` klasörünü seç. Kurulumda ses ve dil modellerini mağazadaki sürüm gibi [Hugging Face](https://huggingface.co/dubmotion/dubmotion-models)'ten indirir, yaklaşık 255 MB ([ayrıntısı](docs/MODELS.md), İngilizce). Aşağıdaki testler model istemez. İlk okunacak belge: [parçalar birlikte nasıl çalışıyor](docs/ARCHITECTURE.md) (İngilizce). Değişiklikten sonra yeniden derle ve eklentinin kartındaki yenile okuna bas.
 
 ```
 npm run check          # dosyalarda özel bir şey yok, sürümler tutuyor

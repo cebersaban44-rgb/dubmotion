@@ -10,7 +10,7 @@ import { CONTACT, checkMail, checkText } from './check-public.mjs';
 import { changelogSection, hasDate, versionProblems, withDate } from './check-version.mjs';
 import { signedJwt, submit } from './chrome-store.mjs';
 import { modelBaseProblem, modelHosts, modelSources } from './config.mjs';
-import { PACKS, makeRelease, pieceName } from './models.mjs';
+import { PACKS, addCard, makeRelease, pieceName, withPacks } from './models.mjs';
 import { CONNECT, allowModels, cleanText, connectSources, inspectText } from './package.mjs';
 
 const rules = (file, text) => checkText(file, text).map((x) => x.split(': ')[1]);
@@ -143,6 +143,37 @@ test('every pack has the licenses, and no name is used twice', () => {
   const files = PACKS.flatMap((p) => p.files);
   assert.deepEqual(checkList({ flat: true, split: true, packs: PACKS }, Object.values(LICENSES).flatMap((l) => l.says).join(' ')), []);
   assert.equal(new Set(files.map((f) => pieceName(f, 0, 1).toLowerCase())).size, new Set(files).size);
+});
+
+test('an optional pack that is not offered is not in the list, and what the others need stays', () => {
+  const file = { bytes: 1, parts: ['0'] };
+  const list = { packs: [{ id: 'a', required: true, files: ['x', 'n'] }, { id: 'b', required: 'cevirmen-yok', files: ['y', 'n'] }, { id: 'c', required: false, files: ['z', 'n'] }], files: { x: file, y: file, z: file, n: file }, chunk: 4 };
+  assert.deepEqual(withPacks(list, ['c']), list);
+  const less = withPacks(list, []);
+  assert.deepEqual(less.packs.map((p) => p.id), ['a', 'b']);
+  assert.deepEqual(Object.keys(less.files), ['x', 'y', 'n']);
+  assert.equal(less.chunk, 4);
+});
+test('the page on Hugging Face: every pack and every model, with the origin and the license the other documents give', () => {
+  const { out, list, done } = release();
+  addCard({ ...list, packs: PACKS.map((p) => ({ ...p, bytes: 5e6 })) }, out);
+  assert.deepEqual(checkFolder(list, out), [], 'the page counts as something extra');
+  const card = fs.readFileSync(path.join(out, 'README.md'), 'utf8');
+  for (const p of PACKS) assert.ok(card.includes(`| \`${p.id}\` |`), p.id);
+  for (const d of Object.keys(LICENSES)) assert.ok(card.includes(d.split('/').slice(0, d.includes('onnx-community') ? 3 : 2).join('__') + '__`'), `${d} is not on the page`);
+  const root = path.join(import.meta.dirname, '..');
+  const revisions = fs.readFileSync(path.join(root, 'docs/MODELS.md'), 'utf8').split('## Where the current files come from')[1].match(/\b[0-9a-f]{40}\b/g);
+  assert.ok(revisions.length >= 5);
+  for (const r of revisions) assert.ok(card.includes(r), r);
+  // What we changed must be said the same way everywhere.
+  const cell = (text, model) => text.split('\n').find((l) => l.startsWith(`| **${model}**`));
+  const notices = fs.readFileSync(path.join(root, 'THIRD_PARTY_NOTICES.md'), 'utf8');
+  const changed = /Four files were converted.*?maps we made/;
+  const voice = card.split('\n\n').find((b, i, all) => all[i - 1]?.startsWith('**Supertonic 3'));
+  assert.ok(changed.test(voice));
+  assert.equal(changed.exec(voice)?.[0], changed.exec(cell(notices, 'Supertonic 3'))?.[0]);
+  for (const f of [...card.matchAll(/blob\/main\/(licenses\/[\w.-]+)/g)].map((m) => m[1])) assert.ok(fs.existsSync(path.join(out, f)), f);
+  done();
 });
 
 test('model addresses name one fixed version', () => {

@@ -1,5 +1,6 @@
 # Checks a drafted model release against the list in the extension, and
-# publishes it.
+# publishes it. The models are on Hugging Face today (docs/MODELS.md); this is
+# the way back if they ever have to be a GitHub release.
 #
 # The speech models are too large for the repository and for the package, so
 # they are files of a separate release (tag models-v1, models-v2, ...). The

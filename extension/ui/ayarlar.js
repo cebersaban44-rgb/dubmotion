@@ -5,7 +5,7 @@ import {
   EKLENTI, depoAdresi, eposta, MAGAZA, SERVISLER, servisBul, ayarOku, ayarYaz, ayarDinle, kurulumYaz, cihazKaydi, anahtarOzeti, anahtarDene, anahtarSil, anahtarlariSil,
   izinAdresi, izinVar, izinIste, izinDinle,
   ayarlariSifirla, eklentiyiKaldir, sonVideo, kullanim, cihaz, seslendir, paketler, paketIndir, paketDuraklat, paketSurdur, paketKaldir, motorDinle,
-  kurulumPaketleri, indirmeOzeti, mb, ceviriDurumu, ceviriIndir, kisayol, kisayolAyari, taniKaydi, taniVarMi, taniSil, surum, ornekSecim, panoOku,
+  kurulumPaketleri, indirmeOzeti, yenileniyor, mb, ceviriDurumu, ceviriIndir, kisayol, kisayolAyari, taniKaydi, taniVarMi, taniSil, surum, ornekSecim, panoOku,
   kaldirmaSayfasiVar, degisiklikAdresi, yenilikSurumu, yenilikGoruldu,
 } from './api.js';
 import {
@@ -13,7 +13,7 @@ import {
   dosyaIndir, dosyaAdi, hakYazisi, hataYazisi, anahtarKutusu, yenilikKarti,
 } from './parca.js';
 import { ONERI, siradaki, ceviriBagli, ozetSatirlari, kaliteBolumu, anahtarAdimlari } from './servis.js';
-import { paketAdi } from './paket.js';
+import { paketAdi, durmaSozu, sureSozu } from './paket.js';
 import { altyaziOrnegi } from './sahne.js';
 
 const YEREL_DILLER = ['en', 'ru', 'uk']; // bilgisayarda çalışanlar (tek dinleme dosyası)
@@ -58,7 +58,25 @@ const yaz = (parca) => {
   Object.assign(ayar, parca);
   return ayarYaz(parca);
 };
-const ciz = () => yenile(kok, [haber && yenilikKarti(haber, haberiKapat), ...BOLUMLER[bolum]()]);
+const ciz = () => (yenilenmeCiz(), yenile(kok, [yenilenme, haber && yenilikKarti(haber, haberiKapat), ...BOLUMLER[bolum]()]));
+// Güncelleme ses dosyalarını yeniledi: hangi bölümde olunursa olunsun en üstte, kendiliğinden süren indirme. Kutu kalıcıdır; inerken yalnız içi
+// yenilenir ki o sırada yazılan not ya da sürüklenen kaydırıcı bozulmasın.
+const yenilenme = h('section', { class: 'kutucuk yenilenme' });
+function yenilenmeCiz() {
+  yenilenme.hidden = !yenileniyor(ayar, paketListe);
+  if (yenilenme.hidden) return yenilenme.replaceChildren();
+  const o = indirmeOzeti(kurulumPaketleri(paketListe, ayar.setup.mode));
+  const durdu = o.hal === 'hata' || o.hal === 'duraklatildi';
+  const [ad, alt] = o.hal === 'hata' ? durmaSozu(o) : [m(o.hal === 'duraklatildi' ? 'ye_durakladi' : 'ye_ad'), m('ye_alt')];
+  yenilenme.setAttribute('aria-label', m('ye_ad'));
+  yenile(yenilenme, [
+    h('p', null, h('b', null, ad)),
+    h('p', null, alt),
+    cubuk(o.yuzde, m('k_ilerleme'), 6),
+    h('div', { class: 'hakkinda' }, h('span', { class: 'ikinci sayi' }, [m('yuzde', { n: o.yuzde }), m('ikisi', { a: mb(o.inen), b: mb(o.toplam) }), sureSozu(o.sn)].filter(Boolean).join(' · ')),
+      dugme(m({ hata: 'yenidenDene', duraklatildi: 'surdur' }[o.hal] || 'duraklat'), { tur: durdu ? 'ikincil' : 'yalin', boy: 'kucuk', 'data-odak': 'yenilenme', onclick: durdu ? eksigiIndir : paketDuraklat })),
+  ]);
+}
 function haberiKapat() {
   haber = '';
   yenilikGoruldu();
@@ -301,7 +319,7 @@ async function dinlet(id) {
   ciz();
   const c = await seslendir(m('s_ornekCumle'), id);
   if (dinlenen.id !== id) return;
-  Object.assign(dinlenen, { id: null, hal: '', hata: c?.ok ? '' : m(c?.error === 'oturum' ? 'k_sesMesgul' : 'k_sesOlmadi') });
+  Object.assign(dinlenen, { id: null, hal: '', hata: c?.ok ? '' : m(c?.error === 'oturum' ? 'k_sesMesgul' : yenileniyor(ayar, paketListe) ? 'ye_dinle' : 'k_sesOlmadi') });
   if (dinlenen.hata) duyur(dinlenen.hata);
   cizEger('ses');
 }
@@ -593,7 +611,7 @@ const ceviriEksik = () => ceviri.hal === 'yok' || ceviri.hal === 'hata';
 // Toplam görünür, adlar katlamanın içindedir. Üstteki satır yalnız bir şey eksikse ya da inerken çıkar.
 function inenler(inik) {
   const o = indirmeOzeti(kurulumPaketleri(paketListe, ayar.setup?.mode));
-  const kur = eksikler().length > 0;
+  const kur = eksikler().length > 0 && !yenileniyor(ayar, paketListe); // yenilenenler sayfanın başındaki kutuda
   let alt = '';
   let sag = null;
   const indirDugmesi = () => dugme(m('z_eksikIndir'), { tur: 'ikincil', boy: 'kucuk', 'data-odak': 'eksik', onclick: eksigiIndir });
@@ -607,7 +625,7 @@ function inenler(inik) {
     alt = m('c_iniyor');
     sag = cubuk(ceviri.yuzde, m('k_ilerleme'));
   } else if (kur || ceviriEksik()) {
-    alt = m(indirmeOlmadi || o.hal === 'hata' || ceviri.hal === 'hata' ? 'z_durdu' : 'z_eksik');
+    alt = kur && o.neden ? durmaSozu(o).join('. ') : m(indirmeOlmadi || o.hal === 'hata' || ceviri.hal === 'hata' ? 'z_durdu' : 'z_eksik');
     sag = indirDugmesi();
   }
   const durum = (p) => m(p.state === 'var' ? 'pk_inik' : p.required && !(zayif() && /^ses/.test(p.id)) ? 'pk_eksik' : 'pk_yok');
@@ -620,7 +638,7 @@ function inenler(inik) {
         'ul',
         { class: 'liste', role: 'list' },
         paketListe.filter((p) => p.id !== 'whisper-en' || p.state === 'var').map((p) => h('li', null, h('span', null, paketAdi(p)), h('span', { class: 'ikinci sayi' }, m('megabayt', { n: mb(p.bytes) })), h('span', { class: 'ikinci' }, durum(p)))),
-        h('li', null, h('span', null, m('pk_ceviri')), h('span', { class: 'ikinci' }, m('pk_chrome')), h('span', { class: 'ikinci' }, m({ var: 'pk_inik', olmaz: 'pk_olmaz' }[ceviri.hal] || 'pk_eksik'))),
+        !paket('ceviri') && h('li', null, h('span', null, m('pk_ceviri')), h('span', { class: 'ikinci' }, m('pk_chrome')), h('span', { class: 'ikinci' }, m({ var: 'pk_inik', olmaz: 'pk_olmaz' }[ceviri.hal] || 'pk_eksik'))),
       ),
       inik > 0 && satir(m('z_inenSil'), m('z_inenSilAlt', { n: mb(inik) }), onayli('inenler', m('z_sil'), m('z_evetSil'), () => inenleriSil(inik), { 'aria-label': m('z_inenSil') })),
       !inik && sonuclar.inenler && h('p', { class: 'not cizgili' }, sonuclar.inenler),
@@ -667,7 +685,7 @@ function istegeBagli(p) {
   }
   if (INIYOR.includes(p.state)) return satir(ad, m('z_iniyor', { a: mb(p.got), b: mb(p.bytes) }), cubuk(p.bytes ? (p.got / p.bytes) * 100 : 0, ad), dugme(m('duraklat'), { boy: 'kucuk', 'data-odak': 'whisper', onclick: paketDuraklat }));
   const durdu = p.state === 'hata' || p.state === 'duraklatildi';
-  return satir(ad, durdu ? m(p.state === 'hata' ? 'z_durdu' : 'z_duraklatildi') : m('z_istegeYok', n), dugme(m(durdu ? 'surdur' : 'indir'), {
+  return satir(ad, durdu ? (p.state === 'hata' ? durmaSozu(p).join('. ') : m('z_duraklatildi')) : m('z_istegeYok', n), dugme(m(durdu ? 'surdur' : 'indir'), {
     tur: 'ikincil', boy: 'kucuk', 'aria-label': `${ad}, ${m(durdu ? 'surdur' : 'indir')}`, 'data-odak': 'whisper',
     async onclick() {
       if (p.state === 'duraklatildi') await paketSurdur();
@@ -684,6 +702,7 @@ const gidenTablosu = () => {
     [m('z_neZaman'), m('z_neGider'), m('z_nereye')],
     [
       [m('z_yerel'), m('z_hicbirSey'), m('z_hicbirYere')],
+      [m('z_inerken'), m('z_inerkenNe'), 'Hugging Face'],
       [bagliyken('groq'), m('z_t_groq'), 'Groq'],
       [bagliyken('deepl'), m('z_t_metin'), 'DeepL'],
       [bagliyken('gemini'), m('z_t_metin'), 'Google'],
@@ -703,7 +722,7 @@ function yardimBolumu() {
   const son = kontrol.suruyor ? m('y_kontrolSurer') : kontrol.olmadi ? m('y_kontrolOlmadi') : kayit ? [m('y_kontrol_' + kayit.state), kayit.gpu && m('y_kontrolKart', { ad: kayit.gpu })].filter(Boolean).join(' ') : m('y_kontrolYok');
   return [
     bas(m('b_yardim')),
-    cevap('baslamiyor', paketListe.length > 0 && (tamam ? h('p', null, m('y_kurulumTamam')) : dugme(m('z_eksikIndir'), { tur: 'ikincil', boy: 'kucuk', 'data-odak': 'eksik', onclick: () => (eksigiIndir(), (location.hash = '#gizlilik')) }))),
+    cevap('baslamiyor', paketListe.length > 0 && !yenileniyor(ayar, paketListe) && (tamam ? h('p', null, m('y_kurulumTamam')) : dugme(m('z_eksikIndir'), { tur: 'ikincil', boy: 'kucuk', 'data-odak': 'eksik', onclick: () => (eksigiIndir(), (location.hash = '#gizlilik')) }))),
     cevap('takiliyor', ayar.view === 'altyazi' ? h('p', null, m('y_altyaziyaGecildi')) : dugme(m('y_altyaziyaGec'), {
       tur: 'ikincil', boy: 'kucuk', 'data-odak': 'altyaziya',
       onclick() {
@@ -726,7 +745,7 @@ async function kontrolEt() {
   const c = await cihaz();
   kontrol.suruyor = false;
   kontrol.olmadi = !['tahmin', 'uygun', 'sinirda', 'yetmiyor', 'disk'].includes(c?.state);
-  if (!kontrol.olmadi) ayar.setup = await kurulumYaz({ device: c });
+  if (!kontrol.olmadi && !(c.state === 'tahmin' && cihazKaydi(ayar.setup))) ayar.setup = await kurulumYaz({ device: c }); // ses dosyası yenilenirken yalnız karta bakılır; eski ölçüm silinmez
   cizEger('yardim');
   duyur(m(kontrol.olmadi ? 'y_kontrolOlmadi' : 'y_kontrol_' + c.state));
 }
@@ -884,7 +903,7 @@ const hakkinda = () => [
       [
         ['Supertonic 3', m('n_m_ses'), 'OpenRAIL-M'],
         ['tinyasr, tinylid', m('n_m_anlama'), 'Apache-2.0'],
-        ['Whisper small.en', m('n_m_whisper'), 'Apache-2.0'],
+        ['QuickMT en-tr', m('n_m_ceviri'), 'CC BY 4.0'],
         ['WeSpeaker ResNet34-LM', m('n_m_konusan'), 'CC BY 4.0'],
         ['Silero VAD', m('n_m_vad'), 'MIT'],
         ['CMUdict', m('n_m_adlar'), 'BSD'],
@@ -903,6 +922,7 @@ motorDinle({
     if (!ayar) return;
     paketListe = liste;
     if (sesDeneniyor && sesPaketi()?.state === 'var') return void sesiAc();
+    yenilenmeCiz();
     cizEger('gizlilik');
     if (sesDeneniyor) cizEger('ses');
   },
@@ -917,6 +937,7 @@ ayarDinle(async ({ anahtarlar, ...parca }) => {
   if (!ayar) return;
   Object.assign(ayar, parca);
   if (anahtarlar) maske = await anahtarOzeti();
+  if (parca.yenileme) paketListe = await paketler();
   if ('uiLang' in parca || 'theme' in parca) {
     gorunumuUygula();
     gezinmeCiz();

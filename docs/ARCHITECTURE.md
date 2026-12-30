@@ -25,7 +25,7 @@ What happens to one sentence, somebody saying *"We landed in the crater three ye
 3. **Where does the text come from?** If a person wrote English captions, the text is taken from them ("captions" mode) and steps 4 and 5 are skipped. Otherwise the sound is used ("ahead" mode).
 4. **Listening.** `ahead.js` cuts the sound into windows where somebody speaks (`vad.worker.js`) and has them turned into words with times: by tinyasr on the processor (`tiny.worker.js`), by Whisper on the graphics card if its pack is there (`asr.worker.js`), or by the user's cloud service (`cloud-asr.js`). If the cloud doesn't answer, the computer takes over.
 5. **Sentences.** The words become units: a sentence, when it starts, when it ends. Units go to the engine well before they are heard.
-6. **Translation.** Chrome's built-in translator, or the user's services in order, with Chrome as the safety net (`cloud-mt.js`). With captions there is time, so the best translator goes first; in "ahead" mode the fastest does (`MODES`). `shorten.js` drops filler words, and offers shorter versions if the Turkish will not fit.
+6. **Translation.** The browser's built-in translator, or QuickMT on the processor where there is none (`ceviri.worker.js`), or the user's services in order, with one of these two as the safety net (`cloud-mt.js`). With captions there is time, so the best translator goes first; in "ahead" mode the fastest does (`MODES`). `shorten.js` drops filler words, and offers shorter versions if the Turkish will not fit.
 7. **Who is speaking?** `spk.worker.js` turns the voice into 256 numbers that are alike for the same person. `speakers.js` keeps one Turkish voice for each person through the whole video; `pitch.js` chooses a man's or a woman's.
 8. **Speaking.** `tr-speak.js` writes numbers, dates and abbreviations as words and `names.js` writes English names the way a Turkish speaker says them. Supertonic makes the sound on the graphics card (`tts.worker.js`, `supertonic.js`; on older cards also `f16-buyut.js`).
 9. **On time.** `dub-engine.js` starts the clip when the picture reaches 1:20, quiets the original voice (`audio.js` asks the bridge to lower the video's volume) and sends the text to `yt-ui.js` for the subtitle.
@@ -81,7 +81,7 @@ When the viewer turns the services off or deletes a key, `applySettings` in `off
 | `type` | Sent | Answer |
 |---|---|---|
 | `ui-state` | | The active tab (video, title, `reload` if the page is older than the extension) and its session |
-| `dub-start`, `dub-stop` | `tabId` | `{ ok, error? }` |
+| `dub-start`, `dub-stop` | `tabId` | `{ ok, error? }`: `kurulum` setup isn't finished, `yenileniyor` the voice files are being renewed (with the fields of `renewal`), `mesgul`, `iptal` |
 | `prefs`, `set-prefs` | `prefs` | The settings below; for the player also `shortcut`, the keys the user really has, and `firstVideo` |
 | `session` | `session` | The player reports its state; the toolbar icon and the popup follow |
 | `key-test` | `provider`, `key` | `{ ok, left?, error? }`: `gecersiz` not valid, `baglanti` no connection, `limit`, `izin` permission missing |
@@ -91,11 +91,12 @@ When the viewer turns the services off or deletes a key, `applySettings` in `off
 | `demo` | `text`, `voice` | Says a sentence |
 | `first-video` | | Opens the first video after setup, which starts by itself |
 | `packs`, `pack-get`, `pack-pause`, `pack-resume`, `pack-remove` | `ids`, `id` | The packs: `yok`, `sirada`, `iniyor`, `duraklatildi`, `dogrulaniyor`, `var`, `hata` |
+| `renewal` | `press` | How far the renewal of the voice files is: `{ hal, yuzde, sn, neden, yerMB }`, or `{ hal: 'bitti' }`. `press`: the viewer asked, so a paused download goes on too |
 | `open`, `open-options` | `page`, `section` | Opens the settings or the welcome page |
 | `wipe` | | Deletes keys, counters and the diagnostic log |
 | `site` | | `{ kaldirma }`: whether a page of ours opens after the extension is removed (`SITE_ACIK` and `SITE` in `sw.js`). Its address carries only the version; the pages are `site/kaldirildi/` and `site/en/uninstalled/` |
 
-From the engine: `offscreen-ready`, `packs-changed`, `use` (a service was used), `diag` (the log of this session), `idle`. From a video page: `yt-page` (the engine may load early). To the pages (`target: 'ui'`): `packs` and `session` when they change.
+From the engine: `offscreen-ready`, `packs-changed`, `use` (a service was used), `diag` (the log of this session), `idle`, `voice32` (the 16-bit voice failed on this graphics card and the 32-bit one works; remembered until the browser's next version). From a video page: `yt-page` (the engine may load early). To the pages (`target: 'ui'`): `packs` and `session` when they change.
 
 ## What is stored
 
@@ -114,22 +115,28 @@ From the engine: `offscreen-ready`, `packs-changed`, `use` (a service was used),
 | `theme`, `uiLang` | `'auto'`, `'tr'` | Look and language of the pages and the player |
 | `setup` | `{ done: false }` | `mode` (`yerel`, or `altyazi` for subtitles only), `secim` (the answer to "who should translate": `yerel` only this computer, `bulut` hybrid, `sonra` later), `device` (the last computer check), `done` |
 | `usage`, `diag`, `tips`, `lastUse`, `firstVideo` | | Counters; the last five sessions; hints already shown; for loading early; for the first video |
+| `yenileme` | `false` | Files that setup had already downloaded are missing and on their way (see [Packs](#packs)) |
 | `yenilik` | | The version whose news the user has seen. After an update the popup and the settings show what is new once (`YENILIKLER` in `extension/ui/metin.js`) |
 
 Downloaded packs are in Chrome's Cache Storage, under `dubmotion-paketler`.
 
 ## Packs
 
-The models come in packs, listed in `extension/paketler.json`. In the version in the store the required packs are inside the package, so nothing of ours is downloaded; the optional one is not available there yet. `packs.js` can also download packs: in pieces of 16 MB, each checked with its SHA-256, going on where it stopped after a broken connection or a restart. A file is known by its content, so an update of the list fetches only what changed. `yerel.js` is imported first by the engine and every worker: it answers requests for `/models/…` from the downloaded files, or else from the package. The code that loads a model does not know the difference.
+The models come in packs, listed in `extension/paketler.json`. `packs.js` downloads them from Hugging Face: in pieces of 16 MB, each checked with its SHA-256, going on where it stopped after a broken connection or a restart. A file is known by its content, so an update of the list fetches only what changed. `yerel.js` is imported first by the engine and every worker: it answers requests for `/models/…` from the downloaded files, or else from the package. The code that loads a model does not know the difference.
 
 | Pack | Needed | What |
 |---|---|---|
 | `ses` | Yes, except for subtitles only | The Turkish voice, with small extra files for graphics cards without `shader-f16` |
 | `yardimci` | Yes | Speech detection, speakers, English names |
 | `dinleme-en` | Yes | Listening: English, Russian, Ukrainian, and telling languages apart |
-| `whisper-en` | No | Better understanding of English |
+| `ceviri` | Only in a browser without a translator of its own | English to Turkish (QuickMT) |
+| `whisper-en` | No; not offered in 1.0.1 | Better understanding of English |
 
 How they are made and published: [MODELS.md](MODELS.md).
+
+**When a download stops,** the pack is `hata` with a reason (`neden`: `baglanti` the site can't be reached, `sunucu` it answered without the file, `disk` no room, `bozuk` the wrong file) and stays in line: `packs.js` tries again by itself after 15 seconds, then less and less often, and at once when the connection is back. Only after `bozuk` it doesn't, because each try would download megabytes again.
+
+**When files are missing after setup was finished,** that is a renewal, not an unfinished setup. It happens once to everybody who comes from 1.0.0, where the files were inside the package, and later when an update brings a new model. `renew()` in `sw.js` starts the download and sets `yenileme` in the storage until all files are there; the popup and the settings show the percentage. If somebody presses the button meanwhile, `dub-start` answers `yenileniyor`; the player shows how far it is, asks `renewal` every two seconds and starts Turkish when the answer is `bitti`.
 
 | Model | Worker | Runs on |
 |---|---|---|
@@ -137,9 +144,10 @@ How they are made and published: [MODELS.md](MODELS.md).
 | Silero (is somebody speaking?) | `vad.worker.js` | Processor, the smaller ONNX Runtime (`rt/ort`, the files without `.jsep`) |
 | WeSpeaker (who is speaking?) | `spk.worker.js` | The same. Transformers.js only prepares the sound for it |
 | tinyasr (listening, language) | `tiny.worker.js` | Processor, an engine of its own (`vendor/tinyasr`) |
+| QuickMT (translation) | `ceviri.worker.js` | Processor, an engine of its own |
 | Whisper (optional) | `asr.worker.js` | Graphics card, Transformers.js with the ONNX Runtime it brings along (`rt/ort-tf`) |
 
-Import `onnxruntime-web/wasm` in a worker that needs no graphics card. With the large runtime, Chrome compiled it once more for the small models, and in our measurement that took more than half of all the memory. The runtime in `rt/ort-tf` is needed for Whisper alone, so the store's package leaves it out.
+Import `onnxruntime-web/wasm` in a worker that needs no graphics card. With the large runtime, Chrome compiled it once more for the small models, and in our measurement that took more than half of all the memory. The runtime in `rt/ort-tf` is needed for Whisper alone, so the package has it only while Whisper is offered (`OPTIONAL_PACKS` in `tools/config.mjs`).
 
 ## Where to change what
 

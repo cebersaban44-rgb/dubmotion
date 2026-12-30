@@ -10,7 +10,9 @@
 
 Good to know before you write:
 
-- **There is no Turkish voice, only subtitles:** the voice needs a graphics card the browser can use. **Settings › Help › Test your computer again** shows what was found. Up to version 1.0.0, older cards such as the GTX 900 and 1000 series got subtitles only; with 1.0.1 the voice should work there too.
+- **The voice files don't download:** they come from huggingface.co. Some school and work networks and security programs block it; try another network. What was downloaded is kept, and it goes on by itself. About 300 MB of free space is needed, in Brave about 650 MB.
+- **"Voice files are being renewed" after an update:** this happens once, when an update brings new files. You don't have to do anything.
+- **There is no Turkish voice, only subtitles:** the voice needs 8 GB of memory and a graphics card the browser can use. **Settings › Help › Test your computer again** shows what was found. Up to version 1.0.0, older cards such as the GTX 900 and 1000 series got subtitles only; with 1.0.1 the voice should work there too.
 - **Turkish stopped and doesn't come back:** press **Restart** in the notice, or reload the page.
 - **A service's time ran out:** dubbing goes on with your own computer. **Settings › Cloud services** says how much is free and when it refills. DeepL, for example, is enough for about 9 hours a month (500,000 characters).
 - **Never post an API key.** If you did, delete it on the service's own page and make a new one; editing the post is not enough.

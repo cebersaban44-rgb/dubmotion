@@ -12,7 +12,7 @@ Dubmotion speaks Turkish over an English YouTube video while it plays. The voice
 | Words of the video heard in Turkish, 12 test videos | 87%, worst video 0% | 99.5%, worst video 94% |
 | Wrong words in the Turkish voice, 40 sentences | 2.7% | 0.2% |
 | Memory of the extension's process, at its peak | 2.8 GB | 0.7 GB |
-| Size of the extension on disk | 1,061 MB at its largest | 306 MB |
+| The extension and the files it downloads | 1,061 MB at its largest | 306 MB |
 
 Everything was measured on one laptop: Intel i5-10300H, 8 GB of memory, GeForce GTX 1650 with 4 GB. The last full run was on the night of 29 December 2026 and used free cloud services for listening and translation. The computer-only mode has not had a full run yet. "In step" is measured against the time stamps of the captions or the recogniser, which have errors of their own. More limits are [below](#what-is-still-weak).
 
@@ -91,9 +91,9 @@ If the Turkish doesn't fit, the engine uses these in order, from the least notic
 
 **An 8-bit voice.** Our first Turkish voice came with 8-bit weights. The runtime has no graphics-card version of those operations, so the work fell back to the processor: 1.4 times real time. We wrote a converter that unpacks the weights, and the same voice ran at 18.9 times real time.
 
-**A 16-bit voice.** The voice we use now has 16-bit weights. Older cards such as the GTX 900 and 1000 series can't calculate with those, and the same weights in 32 bits are another 401 MB. The package carries 1.4 MB instead: a 32-bit version of the network without its weights, and a map. While the browser reads the 16-bit file, [`f16-buyut.js`](../engine/f16-buyut.js) widens each number and puts it where the map says. The result has the same checksum as a file converted beforehand.
+**A 16-bit voice.** The voice we use now has 16-bit weights. Older cards such as the GTX 900 and 1000 series can't calculate with those, and the same weights in 32 bits are another 401 MB. The download carries 1.4 MB more instead: a 32-bit version of the network without its weights, and a map. While the browser reads the 16-bit file, [`f16-buyut.js`](../engine/f16-buyut.js) widens each number and puts it where the map says. The result has the same checksum as a file converted beforehand.
 
-**Not proven yet.** We could only make our own card take this path. No GTX 900 or 1000 has run it.
+**How we tested it.** Started with a developer switch, Chrome reports "no 16-bit" for our own card too. In that state everything worked, from setup to the first Turkish sentence; 1.0.0 said "Ready" and never started. No real GTX 900 or 1000 has run it yet. Soon more people will need this path: because of a driver crash, Google turns 16-bit support off for all AMD cards on Windows in Chrome 161 ([change](https://github.com/google/dawn/commit/d13cac883b)).
 
 ## 5. Parts chosen by contest, then changed
 
@@ -112,6 +112,7 @@ Few of them fitted as they came:
 | Supertonic 3 | Rewrote its Python code for the browser and converted its weights. Added a step that writes numbers and abbreviations as words: of 8 difficult sentences it misread 3 without the step and none with it |
 | WeSpeaker | Kept its voice fingerprints. The tracker and the classifier on top are ours (next section) |
 | CMU Pronouncing Dictionary | Rewrote 126,000 English words in Turkish letters, so "Manchester City" is spoken as "mençestır siti" |
+| QuickMT | For browsers without a translator of their own (Brave). There was no version that runs in a browser, so we wrote its engine. In a blind test of 240 sentences it was level with Chrome's (72.9 to 72.1), at 0.2 seconds a sentence on the processor |
 | Chrome's translator | Gave it whole sentences. Clips that end in the middle of a sentence fell from about 17% to between 4 and 8% |
 
 ## 6. One person, one voice
@@ -154,4 +155,4 @@ With a free cloud service connected, Dubmotion is a hybrid: the service first, t
 - Count lost words from the raw recogniser output from the start.
 - Test the way people watch: one tab, many videos, ads in between. Our set opens each video in a fresh browser, so it could not catch the wrong sound of section 1.
 - Make every failure test prove that the failure took place.
-- Find an older graphics card before writing code for it.
+- Look for a way to imitate an older graphics card before writing code for it.

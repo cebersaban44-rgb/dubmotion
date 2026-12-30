@@ -27,14 +27,14 @@ Thanks for helping. Issues, discussions and pull requests can be in English or T
 
 ## Setting up
 
-You need Chrome and Node.js 24.
+You need Chrome, Node.js 24, 8 GB of memory and a capable graphics card.
 
 ```
 npm ci
-npm run build -- --local   # makes dist/extension-local
+npm run build   # makes dist/extension
 ```
 
-In `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and pick `dist/extension-local`. The speech models have no public address yet, so in a build from source setup can't finish and there is no dubbing ([why](docs/MODELS.md)). The pages open, and the tests below need no model. [How the parts work together](docs/ARCHITECTURE.md) is the best thing to read first. After a change, build again and press the reload arrow on the extension's card.
+In `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and pick `dist/extension`. During setup it downloads the speech models from [Hugging Face](https://huggingface.co/dubmotion/dubmotion-models), about 255 MB, like the version in the store ([more](docs/MODELS.md)). The tests below need no model. [How the parts work together](docs/ARCHITECTURE.md) is the best thing to read first. After a change, build again and press the reload arrow on the extension's card.
 
 ```
 npm run check          # nothing private in the files, versions agree

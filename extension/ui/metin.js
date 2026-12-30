@@ -19,6 +19,7 @@ export const METIN = {
     youtubeAc: 'YouTube’u aç',
     megabayt: '{n} MB',
     ikisi: '{a} / {b} MB',
+    yuzde: '%{n}',
     yeniSekme: 'yeni sekmede açılır',
 
     // Biçim ve orijinal ses: oynatıcı menüsüyle aynı kelimeler
@@ -61,6 +62,8 @@ export const METIN = {
     p_kurulumDuraklatildi: 'İndirme duraklatıldı. Kaldığı yerden devam eder.',
     p_kurulumBekliyor: 'Türkçe dinlemek için kurulumu tamamla.',
     p_kurulumaDon: 'Kuruluma dön',
+    p_yenilenBasla: 'Bitince Türkçe başlat',
+    p_yenilenBekler: 'Bitince bu videoda Türkçe kendiliğinden başlar.',
     p_anahtarBozuk: '{servis} anahtarın artık çalışmıyor.',
     p_yanitla: 'Oynatıcıdaki soruyu yanıtla.',
     p_oynaticiyaBak: 'Oynatıcıya bak, seçeneklerin orada.',
@@ -74,6 +77,19 @@ export const METIN = {
     c_olmaz: 'Bu tarayıcının kendi çevirmeni yok ya da çalışmıyor',
     c_olmazAlt: 'Türkçe için ücretsiz bir çeviri servisi bağlaman gerekiyor.',
     c_hata: 'İnmedi. İnternet bağlantını kontrol et, sonra yeniden dene.',
+
+    // Kurulumdan sonra eksilen dosyalar kendiliğinden iner (güncelleme onları yenilemişse)
+    ye_ad: 'Ses dosyaları yenileniyor',
+    ye_alt: 'Bir kez iner. Ayarların ve anahtarların olduğu gibi durur.',
+    ye_durakladi: 'Ses dosyalarının indirmesi duraklatıldı',
+    ye_dinle: 'Ses dosyaları iniyor. Bitince dinleyebilirsin.',
+
+    // İndirme neden durdu
+    i_baglanti: 'Dosyaların durduğu siteye ulaşılamıyor. İnen kısım kaybolmaz, bağlantı gelince kaldığı yerden devam eder.',
+    i_sunucu: 'Dosyaların durduğu site şu an yanıt vermiyor, sorun sende değil. İnen kısım kaybolmaz, birazdan kendiliğinden yeniden denenir.',
+    i_disk: 'Diskte yer kalmadı',
+    i_diskAlt: 'Yaklaşık {n} MB boş yer gerekiyor. Yer açınca kaldığı yerden devam eder.',
+    i_bozuk: 'Dosyalar bozuk geliyor. Güvenlik programın ya da bağlı olduğun ağ engelliyor olabilir. Başka bir ağda yeniden dene.',
 
     // Kalan hak
     h_baslik: 'Kalan hak',
@@ -110,6 +126,7 @@ export const METIN = {
     k_kartServis: 'Kurulum iki adım', // Brave gibi kendi çevirmeni olmayan tarayıcılarda
     k_kartServisAlt: 'Bu tarayıcının kendi çevirmeni yok. Ücretsiz bir çeviri servisi bağlarsın, sonra ilk Türkçe cümleyi duyarsın.',
     k_boyut: 'Bir kez yaklaşık {n} MB iner.',
+    k_boyutCeviri: 'Tarayıcın kendi Türkçe çeviri dosyasını da indirir.',
     k_basla: 'Başla',
     k_onay: 'Dubmotion, YouTube’da açtığın videonun sesini ve altyazısını okur. Bulut servisi eklemediğin sürece bunlar bilgisayarından çıkmaz.',
     k_bakiliyor: 'Bilgisayarına bakılıyor',
@@ -450,6 +467,8 @@ export const METIN = {
     z_t_groq: 'Elle yazılmış altyazı yoksa videonun sesinden parçalar. Çeviriyi o yaparsa konuşmanın metni ve videonun adı',
     z_t_metin: 'Konuşmanın metni ve videonun adı',
     z_t_ses: 'Elle yazılmış altyazı yoksa videonun sesinden parçalar',
+    z_inerken: 'Kurulumda ve dosyalar yenilenirken',
+    z_inerkenNe: 'Olağan bir indirme isteği. Videoya ait hiçbir şey',
     z_sorun: 'Sorun bildirirken',
     z_sorunNe: 'Formda gördüklerin. Eklersen teknik kayıt',
     z_dosya: 'Bilgisayarındaki dosyaya',
@@ -590,7 +609,7 @@ export const METIN = {
     n_lisans: 'Lisans',
     n_m_ses: 'Türkçe ses',
     n_m_anlama: 'Konuşmayı anlama, dili bulma',
-    n_m_whisper: 'İngilizceyi daha iyi anlama (isteğe bağlı)',
+    n_m_ceviri: 'Çeviri (tarayıcının çevirmeni yoksa)',
     n_m_vad: 'Konuşmanın başını ve sonunu bulma',
     n_m_konusan: 'Konuşanları ayırt etme',
     n_m_adlar: 'İngilizce adların okunuşu',
@@ -613,6 +632,7 @@ export const METIN = {
     youtubeAc: 'Open YouTube',
     megabayt: '{n} MB',
     ikisi: '{a} of {b} MB',
+    yuzde: '{n}%',
     yeniSekme: 'opens in a new tab',
 
     // Mode and original audio
@@ -643,7 +663,7 @@ export const METIN = {
     p_baslamadi: 'Turkish couldn’t start. Reload the page and try again.',
     p_durmadi: 'Turkish couldn’t be stopped. Try again.',
     p_eski: 'This page was opened before Dubmotion',
-    p_eskiAlt: 'After a reload, the “Türkçe” button appears in the player.',
+    p_eskiAlt: 'After a reload, the “Turkish” button appears in the player.',
     p_yenile: 'Reload the page',
     p_yok: 'No YouTube video on this page',
     p_yokAlt: 'Open a YouTube video and this button appears in the player.',
@@ -655,6 +675,8 @@ export const METIN = {
     p_kurulumDuraklatildi: 'The download is paused. It will continue where it left off.',
     p_kurulumBekliyor: 'Finish setup to listen in Turkish.',
     p_kurulumaDon: 'Back to setup',
+    p_yenilenBasla: 'Start Turkish when it’s done',
+    p_yenilenBekler: 'Turkish starts in this video by itself when it’s done.',
     p_anahtarBozuk: 'Your {servis} key no longer works.',
     p_yanitla: 'Answer the question in the player.',
     p_oynaticiyaBak: 'Look at the player, your options are there.',
@@ -668,6 +690,19 @@ export const METIN = {
     c_olmaz: 'This browser has no translator of its own, or it doesn’t work',
     c_olmazAlt: 'You’ll need to connect a free translation service for Turkish.',
     c_hata: 'It didn’t download. Check your internet connection, then try again.',
+
+    // Files that went missing after setup download by themselves (an update renewed them)
+    ye_ad: 'Voice files are being renewed',
+    ye_alt: 'This download happens once. Your settings and keys stay as they are.',
+    ye_durakladi: 'The download of the voice files is paused',
+    ye_dinle: 'The voice files are downloading. You can listen when they’re done.',
+
+    // Why the download stopped
+    i_baglanti: 'The site the files come from can’t be reached. What you’ve downloaded is kept, and it continues where it left off when your connection is back.',
+    i_sunucu: 'The site the files come from isn’t responding right now. It’s not your fault. What you’ve downloaded is kept, and we’ll try again shortly.',
+    i_disk: 'The disk is full',
+    i_diskAlt: 'About {n} MB of free space is needed. Once there’s room, it continues where it left off.',
+    i_bozuk: 'The files arrive damaged. A security program or the network you’re on may be blocking them. Try again on another network.',
 
     // Allowance
     h_baslik: 'Allowance left',
@@ -704,6 +739,7 @@ export const METIN = {
     k_kartServis: 'Set up in two steps', // browsers without a translator of their own, such as Brave
     k_kartServisAlt: 'This browser has no translator of its own. You connect a free translation service, then you hear your first Turkish sentence.',
     k_boyut: 'One-time download, about {n} MB.',
+    k_boyutCeviri: 'Your browser also downloads its own Turkish translation file.',
     k_basla: 'Start',
     k_onay: 'Dubmotion reads the audio and captions of the YouTube videos you open. They stay on your computer unless you add a cloud service.',
     k_bakiliyor: 'Checking your computer',
@@ -743,7 +779,7 @@ export const METIN = {
     k_sesMesgul: 'Turkish is on in a video right now. Stop it there to listen here.',
     k_ilkVideo: 'Watch your first video in Turkish',
     k_ilkVideoAcildi: 'The video opened in a new tab.',
-    k_ilkVideoOlmadi: 'The video couldn’t be opened. Open one on YouTube and click “Türkçe”.',
+    k_ilkVideoOlmadi: 'The video couldn’t be opened. Open one on YouTube and click “Turkish”.',
     k_yenidenDinle: 'Listen again',
     k_sonra: 'In other videos, click this button in the player.',
     k_kisayol: 'Shortcut: {tus}',
@@ -817,7 +853,7 @@ export const METIN = {
     g_hepsi: 'By itself on every video',
     g_suDillerde: 'In these languages:',
     g_kanallar: 'Your channels',
-    g_kanalYok: 'While watching a video, click the arrow next to the Türkçe button and choose “Always start on this channel”.',
+    g_kanalYok: 'While watching a video, click the arrow next to the Turkish button and choose “Always start on this channel”.',
     g_kanalBekler: 'While “When I click the button” is selected, it doesn’t start by itself on these channels either.',
     g_kanalCikar: 'Remove',
     g_kanalCikarEtiket: 'Remove the channel {ad}',
@@ -1044,6 +1080,8 @@ export const METIN = {
     z_t_groq: 'Short clips of the video’s audio, unless it has human-made captions. When it translates, also the text of the speech and the video’s title',
     z_t_metin: 'The text of the speech and the video’s title',
     z_t_ses: 'Short clips of the video’s audio, unless it has human-made captions',
+    z_inerken: 'During setup and when files are renewed',
+    z_inerkenNe: 'An ordinary download request. Nothing from the video',
     z_sorun: 'When you report a problem',
     z_sorunNe: 'What you see in the form, plus the technical log if you add it',
     z_dosya: 'To a file on your computer',
@@ -1100,7 +1138,7 @@ export const METIN = {
     // Help
     y_cevaplar: 'Quick answers',
     y_baslamiyor: 'Turkish doesn’t start',
-    y_baslamiyorAlt: 'Reload the page and click “Türkçe” again. It doesn’t start on videos that are already in Turkish, or on music; the button then says why.',
+    y_baslamiyorAlt: 'Reload the page and click “Turkish” again. It doesn’t start on videos that are already in Turkish, or on music; the button then says why.',
     y_kurulumTamam: 'Setup is complete, no files are missing.',
     y_takiliyor: 'The voice stutters or comes late',
     y_takiliyorAlt: 'If something heavy on the graphics card is open, such as a game, close it and try again. If it still stutters, you can watch with subtitles only.',
@@ -1110,7 +1148,7 @@ export const METIN = {
     y_ceviriAlt: 'The translator on your computer often gets idioms and names wrong. Connecting a free service improves the translation.',
     y_yavas: 'My computer got slow',
     y_yavasAlt: 'While Turkish is on, your computer recognizes speech, translates it and makes the voice, so some slowdown is normal. About 10 minutes after you stop Turkish, Dubmotion frees the memory.',
-    y_dugme: 'I can’t see the Türkçe button',
+    y_dugme: 'I can’t see the Turkish button',
     y_dugmeAlt: 'It’s at the bottom of the player, to the left of YouTube’s own buttons on the right; in Shorts, it’s at the top of the column on the right. If it isn’t there, reload the page: pages opened before Dubmotion don’t get the button.',
     y_kontrol: 'Test your computer again',
     y_kontrolYok: 'Not tested yet.',
@@ -1184,7 +1222,7 @@ export const METIN = {
     n_lisans: 'License',
     n_m_ses: 'Turkish voice',
     n_m_anlama: 'Speech recognition, finding the language',
-    n_m_whisper: 'Better English recognition (optional)',
+    n_m_ceviri: 'Translation (if the browser has no translator)',
     n_m_vad: 'Finding where speech starts and ends',
     n_m_konusan: 'Telling speakers apart',
     n_m_adlar: 'How English names are read',

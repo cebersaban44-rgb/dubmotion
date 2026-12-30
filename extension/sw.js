@@ -65,10 +65,11 @@ async function sealPlain(raw) {
 }
 chrome.storage.local.get('cloudKeys').then((x) => sealPlain(x.cloudKeys)).catch((e) => slog('anahtar şifrelenemedi', e?.name));
 
+const browserVersion = () => /Chrom(?:e|ium)\/(\d+)/.exec(navigator.userAgent)?.[1] || '?'; // 32 bitlik sesin hatırlandığı sürüm: tarayıcı güncellenince 16 bitlik yeniden denenir
 async function settings() {
-  const { cloudOn = true, cloudKeys = {}, setup = {} } = await chrome.storage.local.get(['cloudOn', 'cloudKeys', 'setup']);
+  const { cloudOn = true, cloudKeys = {}, setup = {}, voice32 } = await chrome.storage.local.get(['cloudOn', 'cloudKeys', 'setup', 'voice32']);
   const p = await prefs();
-  return { ...p, ramGB: await ramGB(), cloudOn, cloudKeys: await openKeys(cloudKeys), setup: { mode: setup.mode } };
+  return { ...p, voice32: voice32 === browserVersion(), ramGB: await ramGB(), cloudOn, cloudKeys: await openKeys(cloudKeys), setup: { mode: setup.mode } };
 }
 async function ramGB() {
   try {
@@ -122,7 +123,12 @@ async function begin(tab, { langs, auto } = {}) {
   wanted.set(tab.id, seq);
   const off_ = () => wanted.get(tab.id) !== seq;
   for (const id of sessions.keys()) if (id !== tab.id) await end(id); // aynı anda tek sekme
-  if (!(await off('ready', { mode: (await chrome.storage.local.get('setup')).setup?.mode }))) return { ok: false, error: 'kurulum' };
+  const { setup = {} } = await chrome.storage.local.get('setup');
+  if (!(await off('ready', { mode: setup.mode }))) {
+    if (!setup.done) return { ok: false, error: 'kurulum' };
+    const r = await renew(!auto); // kurulum bitmişti, dosyalar yenileniyor: sayfa yüzdeyi gösterir, hazır olunca kendiliğinden yeniden ister
+    return { ok: false, error: r ? 'yenileniyor' : 'hata', ...r };
+  }
   const st = await settings();
   if (langs?.length) st.langs = langs;
   if (off_()) return { ok: false, error: 'iptal' };
@@ -165,17 +171,40 @@ chrome.commands?.onCommand.addListener(async (c, tab) => {
 });
 // Yarım kalan indirme Chrome açılınca kendiliğinden sürsün (arka plan belgesi açılınca kuyruğu kendi okur).
 chrome.runtime.onStartup.addListener(async () => {
-  const { setup = {} } = await chrome.storage.local.get('setup');
-  if (setup.mode && !setup.done) off('packs').catch(() => {});
+  const { setup = {}, yenileme } = await chrome.storage.local.get(['setup', 'yenileme']);
+  if (yenileme) renew().catch(() => {});
+  else if (setup.mode && !setup.done) off('packs').catch(() => {});
 });
+// Kurulumu bitmiş kişide zorunlu bir dosya eksikse bu "kurulum bitmedi" değildir: güncelleme dosyaları yenilemiştir (1.0.0'da eklentinin
+// içindeydiler, 1.0.1'den beri iniyorlar) ya da depo silinmiştir. İndirme kendiliğinden başlar, ekranlar "Ses dosyaları yenileniyor" der.
+// Depodaki 'yenileme' iş bitene kadar durur: sayfalar ona bakar, Chrome ve YouTube sayfası açılınca indirme ondan sürer.
+const missing = (l, mode) => l.filter((p) => p.required && p.state !== 'var' && !(mode === 'altyazi' && /^ses/.test(p.id)));
+/** Eksik yoksa null, varsa { hal: 'iniyor' | 'duraklatildi' | 'hata', yuzde, sn, neden, yerMB }. press: kullanıcı istedi, duraklatılmış indirme de sürer. */
+async function renew(press) {
+  const { setup = {}, yenileme } = await chrome.storage.local.get(['setup', 'yenileme']);
+  let l = setup.done ? await off('packs') : null;
+  if (!l) return null;
+  let need = missing(l, setup.mode);
+  if (!need.length) {
+    if (yenileme) await chrome.storage.local.remove('yenileme');
+    return null;
+  }
+  if (!yenileme) await chrome.storage.local.set({ yenileme: true });
+  const is = (...states) => need.some((p) => states.includes(p.state));
+  if (press ? is('yok', 'hata', 'duraklatildi') : is('yok') && !is('duraklatildi')) {
+    await off('pack-get', { ids: need.map((p) => p.id) });
+    l = (await off('packs')) || l;
+    need = missing(l, setup.mode);
+  }
+  const all = l.filter((p) => p.required && !(setup.mode === 'altyazi' && /^ses/.test(p.id)));
+  const [bytes, got] = ['bytes', 'got'].map((k) => all.reduce((n, p) => n + p[k], 0));
+  const speed = Math.max(0, ...need.map((p) => p.hiz || 0));
+  const stuck = need.find((p) => p.state === 'hata');
+  return { hal: is('iniyor', 'dogrulaniyor') ? 'iniyor' : stuck ? 'hata' : is('duraklatildi') ? 'duraklatildi' : 'iniyor', yuzde: Math.min(99, Math.floor((100 * got) / bytes)), sn: speed ? Math.ceil((bytes - got) / speed) : null, neden: stuck?.neden, yerMB: stuck?.yerMB };
+}
 chrome.runtime.onInstalled.addListener(async ({ reason }) => {
   const { setup = {} } = await chrome.storage.local.get('setup');
-  if (reason === 'update' && setup.done) {
-    // Güncelleme yeni bir model getirdiyse eksik zorunlu paketler kendiliğinden iner.
-    const need = ((await off('packs')) || []).filter((p) => p.required && p.state !== 'var' && !(setup.mode === 'altyazi' && /^ses/.test(p.id)));
-    if (need.length) off('pack-get', { ids: need.map((p) => p.id) });
-    return;
-  }
+  if (reason === 'update' && setup.done) return void renew().catch(() => {});
   if (reason !== 'install' || setup.done || setup.opened) return;
   await chrome.storage.local.set({ setup: { ...setup, done: false, opened: true } });
   openPage('karsilama');
@@ -345,8 +374,20 @@ function gpuName() {
 // Ses paketi inmeden yalnız karta bakılır ("tahmin"); indikten sonra gerçek ses modeliyle hız ölçülür.
 let checking = null; // sayfa ve arka plan aynı anda isterse tek ölçüm
 const deviceCheck = () => (checking ||= measureDevice().finally(() => (checking = null)));
+// İnecekler ve büyük bir dosya birleştirilirken bir süre gereken fazlalık (Chrome'da 300 MB, çeviri modeli de inen Brave'de 650 MB)
+const spaceNeeded = (packs) => {
+  let sum = 0;
+  let peak = 0;
+  for (const p of packs) {
+    if (!p.required || p.state === 'var') continue;
+    peak = Math.max(peak, sum + Math.max(p.bytes, p.yer || 0) - p.got);
+    sum += p.bytes - p.got;
+  }
+  return Math.ceil(peak / 1048576 / 50) * 50;
+};
 async function measureDevice() {
-  const out = { state: 'yetmiyor', gpu: null, ram: await ramGB(), freeMB: null, needMB: 300 };
+  const packs = (await off('packs')) || [];
+  const out = { state: 'yetmiyor', gpu: null, ram: await ramGB(), freeMB: null, needMB: spaceNeeded(packs) };
   try {
     const e = await navigator.storage.estimate();
     out.freeMB = Math.round((e.quota - e.usage) / 1048576);
@@ -355,9 +396,9 @@ async function measureDevice() {
   if (!a || a.isFallbackAdapter || a.info?.isFallbackAdapter) return out;
   out.gpu = gpuName() || [a.info?.vendor, a.info?.architecture].filter(Boolean).join(' ') || 'var';
   out.f16 = a.features.has('shader-f16');
-  if (out.ram && out.ram < 6) return out;
+  if (out.ram && out.ram < 6) return out; // istenen 8 GB'dır; Windows onu ekran kartının payı yüzünden 6'ya kadar az gösterebilir
   if (out.freeMB !== null && out.freeMB < out.needMB) return { ...out, state: 'disk' };
-  if ((await off('packs'))?.find((p) => /^ses/.test(p.id) && p.required)?.state !== 'var') return { ...out, state: 'tahmin' };
+  if (packs.find((p) => /^ses/.test(p.id) && p.required)?.state !== 'var') return { ...out, state: 'tahmin' };
   const b = await toOff({ type: 'bench', settings: await settings() }); // gerçek ses modeliyle: 1 sn konuşma kaç sn'de üretiliyor
   // Ölçüm yapılamadıysa (arka plan belgesi kapandı, motor başka bir nedenle yüklenmedi) "yetmiyor" denmez ve kaydedilmez: sonra yeniden ölçülür.
   if (typeof b?.speed !== 'number' && !/GPU_YOK|FP32_YOK|WebGPU|adapter/i.test(b?.error || '')) return { ...out, state: 'tahmin' };
@@ -368,8 +409,9 @@ async function measureDevice() {
   return out;
 }
 // Paketler offscreen'de iner (engine/packs.js). Zorunlu paketler tamamlanınca kurulum biter.
-const PACK_NAMES = { ses: 'Türkçe ses', yardimci: 'Yardımcı dosyalar', 'dinleme-en': 'İngilizce, Rusça, Ukraynaca dinleme', 'whisper-en': 'İngilizcede daha iyi anlama' };
-const named = (l) => (l || []).filter((p) => !/^ses/.test(p.id) || p.required || p.state !== 'yok').map((p) => ({ ...p, name: PACK_NAMES[p.id] || p.id }));
+const PACK_NAMES = { ses: 'Türkçe ses', yardimci: 'Yardımcı dosyalar', 'dinleme-en': 'İngilizce, Rusça, Ukraynaca dinleme', 'whisper-en': 'İngilizcede daha iyi anlama', ceviri: 'Türkçe çeviri' };
+// Bu bilgisayarda gerekmeyen ses ve çeviri paketleri hiç gösterilmez (çeviri: yalnız tarayıcının çevirmeni yoksa gerekir, engine/packs.js).
+const named = (l) => (l || []).filter((p) => !/^(ses|ceviri$)/.test(p.id) || p.required || p.state !== 'yok').map((p) => ({ ...p, name: PACK_NAMES[p.id] || p.id }));
 // Motora soru. Belge yeni açılırken henüz dinlemiyor olabilir: yanıt hiç gelmediyse (undefined) yeniden sorulur, en çok ~12 sn.
 // (Eskiden bu, "kurulum yok" sayılıyordu: Chrome yeni açılınca basan kişi yanlışlıkla "Kurulum bitmedi" görüyordu.) null = motor "olmadı" dedi.
 async function off(type, extra = {}) {
@@ -392,7 +434,7 @@ async function activeTab() {
 }
 const isYt = (t) => /^https:\/\/www\.youtube\.com\//.test(t?.url || '');
 const isVideo = (t) => /^https:\/\/www\.youtube\.com\/(watch\?|shorts\/|live\/)/.test(t?.url || '');
-const PAGE_OK = new Set(['dub-start', 'dub-stop', 'prefs', 'set-prefs', 'open', 'usage-left', 'session', 'yt-page', 'open-options']); // içerik betiğinin sorabildikleri
+const PAGE_OK = new Set(['dub-start', 'dub-stop', 'prefs', 'set-prefs', 'open', 'usage-left', 'session', 'yt-page', 'open-options', 'renewal']); // içerik betiğinin sorabildikleri
 const PAGE_PREFS = new Set(['view', 'origLevel', 'trLevel', 'langs', 'autoMode', 'autoChannels', 'autoShorts', 'subSize', 'subY', 'subOrig', 'tips']);
 const API = {
   'ui-state': async () => {
@@ -449,10 +491,13 @@ const API = {
   'pack-pause': () => off('pack-pause'),
   'pack-resume': () => off('pack-resume'),
   'pack-remove': (m) => off('pack-remove', { id: m.id }),
+  renewal: async (m) => (await renew(!!m.press)) || { hal: 'bitti' }, // bekleyen YouTube sayfası iki saniyede bir sorar
+  voice32: async () => (await chrome.storage.local.set({ voice32: browserVersion() }), { ok: true }),
   'packs-changed': async (m) => {
     toUi({ type: 'packs', packs: named(m.packs) });
-    const { setup = {} } = await chrome.storage.local.get('setup');
-    if (m.packs.every((p) => !p.required || p.state === 'var' || (setup.mode === 'altyazi' && /^ses/.test(p.id)))) {
+    const { setup = {}, yenileme } = await chrome.storage.local.get(['setup', 'yenileme']);
+    if (!missing(m.packs, setup.mode).length) {
+      if (yenileme) await chrome.storage.local.remove('yenileme');
       if (!setup.done) {
         await chrome.storage.local.set({ setup: { ...setup, done: true } });
         if (setup.mode !== 'altyazi') deviceCheck().catch(() => {}); // karşılama sayfası kapalı olsa da hız ölçülür
@@ -466,7 +511,8 @@ const API = {
   // Motor ancak kullanılacağı belli olunca önceden yüklenir: son 30 dk'da Türkçe dinlendiyse sayfa açılınca, değilse düğmenin üstüne gelince.
   // (Eskiden her video sayfasında yükleniyordu; hiç basılmasa da GB'larca bellek tutuyordu.)
   'yt-page': async (m) => {
-    const { lastUse = 0 } = await chrome.storage.local.get('lastUse');
+    const { lastUse = 0, yenileme } = await chrome.storage.local.get(['lastUse', 'yenileme']);
+    if (yenileme && (await renew())) return { ok: true };
     if ((m.warm || Date.now() - lastUse < 30 * 60000) && (await off('ready', { mode: (await chrome.storage.local.get('setup')).setup?.mode }))) await toOff({ type: 'preload', settings: await settings() });
     return { ok: true };
   },

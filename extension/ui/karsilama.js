@@ -8,9 +8,11 @@ import {
 } from './api.js';
 import { h, ikon, yuz, kapsul, bolmeli, dugme, cubuk, temaUygula, duyur, yenile, anahtarKutusu } from './parca.js';
 import { ONERI, siradaki, ceviriBagli, ozetSatirlari, oranli, oranlar, kalite, kaliteBolumu, anahtarAdimlari } from './servis.js';
+import { durmaSozu } from './paket.js';
 import { altyaziOrnegi } from './sahne.js';
 
-const EN_AZ_BELLEK = 6; // GB; sw.js deviceCheck ile aynı
+const EN_AZ_BELLEK = 8; // GB: istediğimiz
+const BELLEK_SINIRI = 6; // GB: engellediğimiz (sw.js measureDevice ile aynı); 8 GB'lık bilgisayar ekran kartının payı yüzünden 6'ya kadar az görünebilir
 const ust = document.getElementById('ust');
 const kok = document.getElementById('kok');
 
@@ -102,7 +104,7 @@ function kart() {
       return [kartBasi('notr', m(cevirmenYok() ? 'k_kartServis' : 'k_kart'), m(cevirmenYok() ? 'k_kartServisAlt' : 'k_kartAlt')), birincil(m('k_basla'), () => basla('yerel')), boyutNotu('yerel'), h('p', { class: 'not' }, m('k_onay'))];
     case 'zayif': {
       const gb = c.ram > 512 ? c.ram / 1024 : c.ram;
-      const neden = gb > 0 && gb < EN_AZ_BELLEK ? m('k_zayif_bellek', { n: sayi(gb), en: EN_AZ_BELLEK }) : m('k_zayif_kart');
+      const neden = gb > 0 && gb < BELLEK_SINIRI ? m('k_zayif_bellek', { n: sayi(gb), en: EN_AZ_BELLEK }) : m('k_zayif_kart');
       return [kartBasi('notr', m('k_zayif'), neden), birincil(m('k_altyaziylaBasla'), () => basla('altyazi')), boyutNotu('altyazi'), h('p', { class: 'not' }, m('k_onay'))];
     }
     case 'disk':
@@ -117,7 +119,7 @@ function kart() {
       return indirme();
   }
 }
-const boyutNotu = (mode) => boyut(mode) > 0 && h('p', { class: 'not' }, m('k_boyut', { n: boyut(mode) }));
+const boyutNotu = (mode) => boyut(mode) > 0 && h('p', { class: 'not' }, m('k_boyut', { n: boyut(mode) }), !['var', 'olmaz'].includes(s.ceviri.hal) && ' ' + m('k_boyutCeviri'));
 
 function indirme() {
   const o = indirmeHali();
@@ -131,7 +133,7 @@ function indirme() {
   const [hal, baslik, metin] = {
     iniyor: ['hazirlik', m('k_iniyor'), m('k_iniyorAlt')],
     duraklatildi: ['notr', m('k_duraklatildi'), m('k_koptuAlt')],
-    hata: ['sorun', m(navigator.onLine === false ? 'k_koptu' : 'k_durdu'), m('k_koptuAlt')],
+    hata: ['sorun', ...durmaSozu(o)],
   }[o.hal];
   return [
     kartBasi(hal, baslik, metin),
@@ -196,7 +198,7 @@ function indirmeCiz() {
   const { hal } = indirmeHali();
   if (asamada()) seritCiz(); // yalnız şerit yenilenir: yazılan anahtara ve okunan yazıya dokunulmaz
   else ciz();
-  if (sonHal !== hal && (hal === 'hata' || hal === 'duraklatildi')) duyur(m(hal === 'duraklatildi' ? 'k_duraklatildi' : navigator.onLine === false ? 'k_koptu' : 'k_durdu'));
+  if (sonHal !== hal && (hal === 'hata' || hal === 'duraklatildi')) duyur(hal === 'duraklatildi' ? m('k_duraklatildi') : durmaSozu(indirmeHali()).join('. '));
   sonHal = hal;
 }
 
@@ -398,7 +400,7 @@ function seritCiz() {
   let hal, baslik, alt, sag, yuzde = o.yuzde;
   if (o.hal === 'iniyor') [hal, baslik, alt, sag] = ['hazirlik', m('k_serit'), sayilar, dugme(m('duraklat'), { boy: 'kucuk', 'data-odak': 'eylem', onclick: paketDuraklat })];
   else if (o.hal === 'duraklatildi') [hal, baslik, alt, sag] = ['notr', m('k_duraklatildi'), sayilar, eylem(m('surdur'), () => (ceviriyiIndir(), paketSurdur()))];
-  else if (o.hal === 'hata') [hal, baslik, alt, sag] = ['sorun', m(navigator.onLine === false ? 'k_koptu' : 'k_durdu'), m('k_koptuAlt'), eylem(m('yenidenDene'), () => (ceviriyiIndir(), paketleriIste()))];
+  else if (o.hal === 'hata') [hal, baslik, alt, sag] = ['sorun', ...durmaSozu(o), eylem(m('yenidenDene'), () => (ceviriyiIndir(), paketleriIste()))];
   else if (ceviriGerek && s.ceviri.hal === 'iniyor') [hal, baslik, alt, yuzde] = ['hazirlik', m('c_iniyor'), m('c_iniyorAlt'), s.ceviri.yuzde];
   else if (ceviriGerek && s.ceviri.hal !== 'var') [hal, baslik, alt, sag, yuzde] = [s.ceviri.hal === 'hata' ? 'sorun' : 'notr', m('c_eksik'), m(s.ceviri.hal === 'hata' ? 'c_hata' : 'c_eksikAlt'), eylem(m(s.ceviri.hal === 'hata' ? 'yenidenDene' : 'indir'), ceviriyiIndir), null];
   else [hal, baslik, alt, yuzde] = ['notr', m('k_seritBitti'), !yalnizAltyazi() && !cevirmenYok() && m('k_seritBittiAlt'), null];

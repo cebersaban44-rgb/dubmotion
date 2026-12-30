@@ -3,8 +3,9 @@
 import { m, dilKur, dilAdi } from './metin.js';
 import {
   EKLENTI, SERVISLER, ayarOku, ayarYaz, ayarDinle, durum, kullanim, paketler, dubBaslat, dubDurdur, motorDinle, ac, kurulumPaketleri, kurulumYaz,
-  indirmeOzeti, mb, ceviriDurumu, ceviriIndir, sayfayiYenile, izinVar, yenilikSurumu, yenilikGoruldu,
+  indirmeOzeti, yenileniyor, mb, ceviriDurumu, ceviriIndir, paketIndir, sayfayiYenile, izinVar, yenilikSurumu, yenilikGoruldu,
 } from './api.js';
+import { durmaSozu, sureSozu } from './paket.js';
 import { h, ikon, yuz, kapsul, bolmeli, kimlik, dugme, disBaglanti, cubuk, temaUygula, duyur, yenile, hakYazisi, yenilikKarti } from './parca.js';
 
 const kok = document.getElementById('kok');
@@ -24,10 +25,12 @@ const SURUYOR = ['acik', 'altyazi', 'hazirlaniyor', 'dil'];
 const suruyor = () => SURUYOR.includes(oturum?.state);
 const hazirlaniyor = () => mesgul || oturum?.state === 'hazirlaniyor' || oturum?.state === 'dil';
 const kurulumEksik = () => !ayar.setup?.done || oturum?.state === 'kurulum';
+const yenilenen = () => yenileniyor(ayar, paketListe);
 
 function yuzHali() {
   if (oturum?.state === 'acik' || oturum?.state === 'altyazi') return 'acik';
   if (oturum?.state === 'sorun' || hata || yanitYok) return 'sorun';
+  if (yenilenen()) return { hata: 'sorun', duraklatildi: 'notr' }[indirmeOzeti(kurulumPaketleri(paketListe, ayar.setup.mode)).hal] || 'hazirlik';
   if (kurulumEksik()) {
     const { hal } = indirmeOzeti(kurulumPaketleri(paketListe, ayar.setup?.mode));
     return hal === 'hata' || ceviri.hal === 'hata' || (hal === 'bitti' && ceviri.hal === 'olmaz') ? 'sorun' : hal === 'iniyor' || ceviri.hal === 'iniyor' ? 'hazirlik' : 'notr';
@@ -36,7 +39,7 @@ function yuzHali() {
 }
 
 function ciz() {
-  yenile(kok, [h('div', { class: 'ust' }, yuz(28, yuzHali()), m('ad')), haber && !kurulumEksik() && yenilikKarti(haber, haberiKapat), govde(), ayak()], '.asil .dugme:not(:disabled)');
+  yenile(kok, [h('div', { class: 'ust' }, yuz(28, yuzHali()), m('ad')), haber && !kurulumEksik() && !yenilenen() && yenilikKarti(haber, haberiKapat), govde(), ayak()], '.asil .dugme:not(:disabled)');
 }
 function haberiKapat() {
   haber = '';
@@ -49,6 +52,7 @@ const asil = (yazi, is, ek = {}) => h('div', { class: 'asil' }, dugme(yazi, { tu
 
 function govde() {
   if (yanitYok) return baslik(m('p_yanitYok'), m('p_yanitYokAlt'));
+  if (yenilenen()) return yenileme();
   if (kurulumEksik()) return kurulum();
   if (tab?.reload) return [baslik(m('p_eski'), m('p_eskiAlt')), asil(m('p_yenile'), () => (sayfayiYenile(tab.id), EKLENTI && window.close()))];
   if (!tab?.youtube || !tab.video) {
@@ -128,12 +132,35 @@ function kurulum() {
     if (ceviri.hal === 'iniyor') return [baslik(m('c_iniyor'), m('c_iniyorAlt')), h('div', { class: 'asil' }, cubuk(ceviri.yuzde, m('k_ilerleme'), 6))];
     return [baslik(m('c_eksik'), m('c_eksikAlt')), asil(m(ceviri.hal === 'hata' ? 'yenidenDene' : 'indir'), ceviriyiIndir), ceviri.hal === 'hata' && h('div', { class: 'uyari' }, ikon('uyari'), h('span', null, m('c_hata')))];
   }
-  const alt = { iniyor: 'p_kurulumIniyor', hata: 'p_kurulumDurdu', duraklatildi: 'p_kurulumDuraklatildi' }[o.hal] || 'p_kurulumBekliyor';
+  const alt = o.hal === 'hata' && o.neden ? durmaSozu(o)[1] : m({ iniyor: 'p_kurulumIniyor', hata: 'p_kurulumDurdu', duraklatildi: 'p_kurulumDuraklatildi' }[o.hal] || 'p_kurulumBekliyor');
   const basladi = ayar.setup?.mode && o.hal !== 'bitti' && (o.inen > 0 || o.hal === 'iniyor');
   return [
-    baslik(m('p_kurulum'), m(alt)),
+    baslik(m('p_kurulum'), alt),
     basladi && h('div', { class: 'asil' }, cubuk(o.yuzde, m('k_ilerleme'), 6), h('div', { class: 'inen sayi' }, m('ikisi', { a: mb(o.inen), b: mb(o.toplam) }))),
     asil(m('p_kurulumaDon'), () => git('karsilama')),
+  ];
+}
+
+// Güncelleme ses dosyalarını yeniledi: indirme kendiliğinden sürer, burada yalnız ne kadar kaldığı görünür.
+function yenileme() {
+  const o = indirmeOzeti(kurulumPaketleri(paketListe, ayar.setup.mode));
+  const [ad, alt] = o.hal === 'hata' ? durmaSozu(o) : [m(o.hal === 'duraklatildi' ? 'ye_durakladi' : 'ye_ad'), m('ye_alt')];
+  const videoda = tab?.youtube && tab.video && !tab.reload;
+  const bekliyor = oturum?.state === 'yenileniyor';
+  return [
+    baslik(ad, alt),
+    h(
+      'div',
+      { class: 'asil' },
+      cubuk(o.yuzde, m('k_ilerleme'), 6),
+      h('div', { class: 'inen sayi' }, [m('yuzde', { n: o.yuzde }), m('ikisi', { a: mb(o.inen), b: mb(o.toplam) }), sureSozu(o.sn)].filter(Boolean).join(' · ')),
+      bekliyor && h('p', { class: 'uyari ikinci' }, m('p_yenilenBekler')),
+      hata && h('div', { class: 'uyari' }, ikon('uyari'), h('span', null, hata)),
+    ),
+    videoda && !bekliyor && asil(m('p_yenilenBasla'), () => calistir(() => dubBaslat(tab.id), 'p_baslamadi'), { disabled: mesgul }),
+    (o.hal === 'hata' || o.hal === 'duraklatildi') && h('div', { class: 'asil' }, dugme(m(o.hal === 'hata' ? 'yenidenDene' : 'surdur'), {
+      tur: 'ikincil', ek: 'tam', 'data-odak': 'indirme', onclick: () => paketIndir(kurulumPaketleri(paketListe, ayar.setup.mode).map((p) => p.id)),
+    })),
   ];
 }
 
@@ -174,7 +201,7 @@ function bitir(yeniHata) {
 }
 
 async function eksikleriOku() {
-  if (!kurulumEksik()) return;
+  if (!kurulumEksik() && !ayar.yenileme) return;
   [paketListe, ceviri.hal] = await Promise.all([paketler(), ceviriDurumu()]);
   // Paketler hiçbir sayfa açık değilken bittiyse kurulum tamam sayılır.
   if (!ayar.setup?.done && ayar.setup?.mode && indirmeOzeti(kurulumPaketleri(paketListe, ayar.setup.mode)).hal === 'bitti') ayar.setup = await kurulumYaz({ done: true });
@@ -202,6 +229,7 @@ motorDinle({
 ayarDinle((parca) => {
   if (!ayar) return;
   Object.assign(ayar, parca);
+  if (parca.yenileme) return void eksikleriOku().then(ciz); // yenileme bu pencere açıkken başladı
   ciz();
 });
 

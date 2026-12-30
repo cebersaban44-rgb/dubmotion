@@ -7,7 +7,7 @@ Dubmotion's own code is under MIT or Apache-2.0. Everything below was made by ot
 | What | Version | Used for | License | Source |
 |---|---|---|---|---|
 | ONNX Runtime Web | 1.31.1, and 1.31.0-dev.20260914-8d85527a0 (inside Transformers.js) | Running the speech models | MIT, © Microsoft Corporation. It includes work of others, some under other licenses such as Apache-2.0 and MPL-2.0: see [its notices](https://github.com/microsoft/onnxruntime/blob/v1.31.1/ThirdPartyNotices.txt) | [microsoft/onnxruntime](https://github.com/microsoft/onnxruntime) |
-| Transformers.js | 4.3.2 | Preparing the sound for the speaker model; running Whisper, if it is added | Apache-2.0, © Hugging Face | [huggingface/transformers.js](https://github.com/huggingface/transformers.js) |
+| Transformers.js | 4.3.2 | Preparing the sound for the speaker model; running Whisper, in a build that offers it | Apache-2.0, © Hugging Face | [huggingface/transformers.js](https://github.com/huggingface/transformers.js) |
 | @huggingface/tokenizers | 0.2.0 | Part of Transformers.js | Apache-2.0, © Hugging Face | [huggingface/tokenizers.js](https://github.com/huggingface/tokenizers.js) |
 | @huggingface/jinja | 0.5.13 | Part of Transformers.js | MIT, © 2023 Hugging Face | [huggingface/huggingface.js](https://github.com/huggingface/huggingface.js) |
 | tinyasr engine (`.wasm`) | commit `c2e03f2` (29 December 2026) | Understanding speech, finding the language | Apache-2.0 | [dkaraush/tinyasr](https://github.com/dkaraush/tinyasr) |
@@ -17,7 +17,7 @@ The package itself contains `third-party-notices.txt`, with the full text of the
 
 ## Models
 
-In the version in the Chrome Web Store they are inside the package, except Whisper, which cannot be added there yet. A version built from this repository downloads them during setup ([docs/MODELS.md](docs/MODELS.md)).
+They are not inside the package. The extension downloads them during setup from [dubmotion/dubmotion-models](https://huggingface.co/dubmotion/dubmotion-models) on Hugging Face, the translation model only in browsers without a translator of their own; Whisper is published there and not used yet ([docs/MODELS.md](docs/MODELS.md)). In version 1.0.0 they came inside the package.
 
 | Model | Pack | Used for | License | Source, and what we changed |
 |---|---|---|---|---|
@@ -25,6 +25,7 @@ In the version in the Chrome Web Store they are inside the package, except Whisp
 | **tinyasr** en-ru-uk, **tinylid** | Listening | Speech to text, spoken language | Apache-2.0. Trained mainly on [YODAS v3](https://huggingface.co/datasets/espnet/yodas3) (ESPnet), CC BY 3.0 | [dkaraush/tinyasr](https://github.com/dkaraush/tinyasr), commit `c2e03f2`. Unchanged |
 | **Silero VAD** (two copies: one comes with tinyasr) | Helper files, Listening | Finding where somebody speaks | MIT, © 2020-present Silero Team ([text](licenses/silero-vad-MIT.txt)) | [snakers4/silero-vad](https://github.com/snakers4/silero-vad), through [onnx-community](https://huggingface.co/onnx-community/silero-vad). Unchanged |
 | **WeSpeaker** ResNet34-LM | Helper files | Telling speakers apart | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), by the WeSpeaker team | [Wespeaker/wespeaker-voxceleb-resnet34-LM](https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34-LM), made smaller (8-bit) by [onnx-community](https://huggingface.co/onnx-community/wespeaker-voxceleb-resnet34-LM). Unchanged by us |
+| **QuickMT** en-tr | Translation | English to Turkish, in browsers without a translator of their own | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), by the quickmt project | [quickmt/quickmt-en-tr](https://huggingface.co/quickmt/quickmt-en-tr) by the quickmt project, through the 8-bit version [value-productions/quickmt-en-tr-int8](https://huggingface.co/value-productions/quickmt-en-tr-int8), revision `2201345`. Put into one file for our own engine: the weights keep their values, the scales of the rows are stored as reciprocals, small tables were widened to 32 bits, and the table of positions was cut to the first 288 |
 | **Whisper** small.en (optional) | Better understanding of English | Speech to text | Apache-2.0 on OpenAI's model page | [openai/whisper-small.en](https://huggingface.co/openai/whisper-small.en), converted by [onnx-community](https://huggingface.co/onnx-community/whisper-small.en_timestamped). Unchanged by us |
 | **English names read in Turkish** | Helper files | Saying English names | BSD-style, © 1993-2015 Carnegie Mellon University ([text](licenses/cmudict-BSD.txt)) | Made by us from the [CMU Pronouncing Dictionary](https://github.com/cmusphinx/cmudict): its sounds are written with Turkish letters |
 

@@ -11,7 +11,8 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import { LOCAL_BASE, MODEL_BASE, REPOSITORY, modelBaseProblem } from './config.mjs';
+import { LOCAL_BASE, MODEL_BASE, OPTIONAL_PACKS, REPOSITORY, modelBaseProblem } from './config.mjs';
+import { withPacks } from './models.mjs';
 import { allowModels, cleanPackage, inspectPackage, walk } from './package.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -34,6 +35,7 @@ function stop(why) {
 }
 
 const { version } = json(at('package.json'));
+const whisper = OPTIONAL_PACKS.includes('whisper-en');
 const { build } = await import('vite');
 await build({ configFile: at('vite.config.js'), logLevel: 'warn', build: { outDir: OUT } });
 
@@ -54,7 +56,7 @@ const transformers = packageDir(require, '@huggingface/transformers');
 const inTransformers = createRequire(path.join(transformers, 'package.json'));
 const ort = packageDir(require, 'onnxruntime-web');
 const ortInTransformers = packageDir(inTransformers, 'onnxruntime-web');
-for (const [dir, to, form] of [[ort, 'rt/ort', '.jsep'], [ort, 'rt/ort', ''], [ortInTransformers, 'rt/ort-tf', '.asyncify']])
+for (const [dir, to, form] of [[ort, 'rt/ort', '.jsep'], [ort, 'rt/ort', ''], ...(whisper ? [[ortInTransformers, 'rt/ort-tf', '.asyncify']] : [])])
   for (const ext of ['mjs', 'wasm']) copy(path.join(dir, 'dist', `ort-wasm-simd-threaded${form}.${ext}`), out(to, `ort-wasm-simd-threaded${form}.${ext}`));
 for (const f of ['tinyasr.wasm', 'tinyasr-relaxed.wasm']) copy(at('vendor/tinyasr', f), out('models/tinyasr', f));
 
@@ -75,7 +77,7 @@ fs.writeFileSync(out('manifest.json'), JSON.stringify(manifest, null, 2));
 
 // The model list: where from, and whether the files are there whole or in pieces.
 const whole = local && !address;
-fs.writeFileSync(out('paketler.json'), JSON.stringify({ ...json(out('paketler.json')), base, flat: !whole, split: !whole }));
+fs.writeFileSync(out('paketler.json'), JSON.stringify({ ...withPacks(json(out('paketler.json')), OPTIONAL_PACKS), base, flat: !whole, split: !whole }));
 
 // third-party-notices.txt: our list, then the full texts. A library whose version is not the one in the list means
 // the list was not looked at again after an update.

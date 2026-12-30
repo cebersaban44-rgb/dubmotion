@@ -17,12 +17,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The hint on the button shows the shortcut you really have, or none if you have none.
 - Turning the cloud services off, or deleting a key, now works at once, also in the middle of a video: nothing more is sent, and your computer does the rest.
 - A translation service now gets the title of the video and nothing else about the page. Before, the words of a YouTube search could go along with it.
-- In a browser without a translator of its own (Brave), the player no longer offers to download a translation pack that doesn't exist. It asks you to connect a free translation service.
 
 ### Changed
 
+- The voice and language files are no longer inside the extension. They download once, about 255 MB, during setup. If you already use Dubmotion, this happens by itself after the update: you see "Voice files are being renewed" with the percentage, your settings and keys stay as they are, and if you press the button meanwhile, Turkish starts when the files are there. From now on an update is small.
+- If a service no longer accepts your key, Dubmotion tells you once; Turkish goes on.
 - Dubmotion uses much less memory.
-- We tried Dubmotion in Microsoft Edge and Brave too. Edge needs nothing else; in Brave you connect a free translation service once.
+- Dubmotion now also works in Brave, and in a Chrome that reports its own translator as unavailable, without any key: setup downloads a translation model of about 200 MB. In our blind test it was as good as Chrome's translator. We also tried Microsoft Edge; it needs nothing else.
+- If the usual voice fails on your graphics card, Dubmotion switches to the one for older cards by itself.
 - The Turkish voice should now also work on older graphics cards, such as the GTX 900 and 1000 series, which only got subtitles before. We haven't been able to try it on such a card yet. If you have one, tell us [how it went](https://github.com/cebersaban44-rgb/dubmotion/discussions).
 - Setup now asks who should translate: **Hybrid**, first a free cloud service and then your computer, or only your computer. You see all four services, what each one does, how much of it is free and how it did in our own test. The same is in the settings, where "Better translation" is now called "Cloud services".
 - The technical log that you can add to a problem report no longer contains playlists, searches or the channels you chose. If you delete the log while a video is being dubbed, it stays deleted.
@@ -30,13 +32,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Added
 
 - After an update, the popup and the settings show once what is new.
+- When a download stops, Dubmotion says why (no connection, the site doesn't respond, the disk is full), keeps what it has and goes on by itself.
 - You can report a problem by e-mail too. The message opens in your own app, and nothing is sent until you send it.
 - When you remove Dubmotion, Chrome opens a page where you can say what went wrong, if you like. Its address contains only the version number.
 - Dubmotion now has a [website](https://cebersaban44-rgb.github.io/dubmotion/en/).
 
 ### Security
 
-- The extension can now connect only to the four services you can add. Chrome blocks every other address.
+- The extension can now connect only to the four services you can add and to Hugging Face, where its voice and language files come from. Chrome blocks every other address. Each file is checked against a list inside the extension.
 - The extension takes only the parts it expects from what YouTube's page sends it.
 
 ## [1.0.0] - 2026-12-30

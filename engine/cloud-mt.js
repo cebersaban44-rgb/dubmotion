@@ -136,7 +136,7 @@ export function createCloudMt({ keys = {}, order = null, mode = 'captions', fall
         const c = (prompt === 'v2' && videoTitle ? `Video: ${videoTitle}. ` : '') + ctx.map((x) => x.en).join(' ');
         if (c.trim()) body.context = c;
         const r = await fetch(p.url, { method: 'POST', signal: ac.signal, headers: { 'Content-Type': 'application/json', Authorization: 'DeepL-Auth-Key ' + keys.deepl }, body: JSON.stringify(body) });
-        if (!r.ok) return { err: r.status };
+        if (!r.ok) return { err: r.status === 403 ? 401 : r.status }; // DeepL tanımadığı anahtara 403 der
         const j = await r.json();
         return { out: (j.translations || []).map((x) => x.text), ms: now() - t0 };
       }
@@ -153,7 +153,11 @@ export function createCloudMt({ keys = {}, order = null, mode = 'captions', fall
       }
       const body = { model: p.model, temperature: 0.2, messages: [{ role: 'system', content: promptFor(prompt === 'v2' ? PROMPT_V2 : PROMPT) }, { role: 'user', content: user }], ...(p.extra || {}) };
       const r = await fetch(url, { method: 'POST', signal: ac.signal, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + keys[p.key] }, body: JSON.stringify(body) });
-      if (!r.ok) return { err: r.status, retryAfter: Number(r.headers.get('retry-after')) || 0 };
+      if (!r.ok) {
+        // Gemini tanımadığı anahtara 400 der, nedeni yanıtın içinde yazar.
+        const bad = (r.status === 400 || r.status === 403) && /API_KEY_INVALID|API key (not valid|expired)|valid API key/i.test(await r.text().catch(() => ''));
+        return { err: bad ? 401 : r.status, retryAfter: Number(r.headers.get('retry-after')) || 0 };
+      }
       const j = await r.json();
       const out = parseJsonLines(j?.choices?.[0]?.message?.content, lines.length);
       return out ? { out, ms: now() - t0 } : { err: 'ayrıştırma' };

@@ -77,7 +77,7 @@ export function inspectText(name, text, { local = false } = {}) {
 // The files a package is made of. Anything else (a backup, a log, a note) stops the build.
 const EXPECTED = [
   /^(manifest\.json|paketler\.json|third-party-notices\.txt|offscreen\.html|sw\.js|yt-(mse|main|bridge|ui)\.js)$/,
-  /^assets\/(offscreen|(asr|spk|tiny|tts|vad)\.worker)-[\w-]+\.js$/,
+  /^assets\/(offscreen|(asr|ceviri|spk|tiny|tts|vad)\.worker)-[\w-]+\.js$/,
   /^ui\/[a-z]+\.(js|html|css)$/,
   /^ui\/simge(-acik)?\.svg$/,
   /^icons\/simge(-acik)?-\d+\.png$/,
@@ -106,11 +106,13 @@ export function inspectPackage(dir, { base, local = false }) {
   if (!local && m.name !== 'Dubmotion' && !/^__MSG_\w+__$/.test(m.name)) out.push(`manifest.json: the name is "${m.name}"`);
   if (JSON.stringify(m).includes('__MSG_') && !files.includes(`_locales/${m.default_locale}/messages.json`)) out.push('manifest.json: it uses __MSG_ texts, but _locales or default_locale is missing');
 
-  const named = [m.background?.service_worker, m.action?.default_popup, m.options_page, ...Object.values(m.icons || {}), ...Object.values(m.action?.default_icon || {}), ...(m.content_scripts || []).flatMap((c) => [...(c.js || []), ...(c.css || [])]), 'offscreen.html', 'paketler.json', 'third-party-notices.txt', ...['tinyasr', 'tinyasr-relaxed'].map((n) => `models/tinyasr/${n}.wasm`), ...['mjs', 'wasm'].flatMap((x) => [`rt/ort/ort-wasm-simd-threaded.jsep.${x}`, `rt/ort/ort-wasm-simd-threaded.${x}`, `rt/ort-tf/ort-wasm-simd-threaded.asyncify.${x}`])];
+  const list = JSON.parse(read('paketler.json'));
+  const whisper = list.packs.some((p) => p.id === 'whisper-en'); // its runtime is in the package only when it is offered
+  const named = [m.background?.service_worker, m.action?.default_popup, m.options_page, ...Object.values(m.icons || {}), ...Object.values(m.action?.default_icon || {}), ...(m.content_scripts || []).flatMap((c) => [...(c.js || []), ...(c.css || [])]), 'offscreen.html', 'paketler.json', 'third-party-notices.txt', ...['tinyasr', 'tinyasr-relaxed'].map((n) => `models/tinyasr/${n}.wasm`), ...['mjs', 'wasm'].flatMap((x) => [`rt/ort/ort-wasm-simd-threaded.jsep.${x}`, `rt/ort/ort-wasm-simd-threaded.${x}`, whisper && `rt/ort-tf/ort-wasm-simd-threaded.asyncify.${x}`])];
   for (const f of named.filter(Boolean)) if (!files.includes(f)) out.push(`${f}: needed, but not in the package`);
   for (const f of files) if (f.startsWith('models/') && !/^models\/tinyasr\/tinyasr(-relaxed)?\.wasm$/.test(f)) out.push(`${f}: models do not belong in the package`);
 
-  const list = JSON.parse(read('paketler.json'));
+  if (!whisper && files.some((f) => f.startsWith('rt/ort-tf/'))) out.push('rt/ort-tf: only Whisper needs it, and Whisper is not offered');
   if (list.base !== base) out.push(`paketler.json: models from ${list.base}, expected ${base}`);
   if (list.split && !files.some((f) => /^assets\/offscreen.*\.js$/.test(f) && /\bL(\$\d+)?\.split\b(?!\()/.test(read(f)))) out.push('engine/packs.js cannot download files in pieces yet (it never reads "split" of the list)');
   const mb = files.reduce((n, f) => n + fs.statSync(path.join(dir, f)).size, 0) / 1e6;

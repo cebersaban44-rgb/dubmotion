@@ -35,7 +35,7 @@
 | **Who it’s for** | Turkish speakers who want to watch English videos without reading subtitles |
 | **Languages** | English to Turkish. Other source languages are experimental |
 | **Requirements** | Windows; Chrome 138 or Edge 148 or later, or a current Brave; 8 GB of memory, a capable graphics card |
-| **Size** | About 250 MB, the speech models included. Chrome and Edge download their own Turkish translation file once |
+| **Size** | The extension is small. Its voice and language files download once during setup, about 255 MB. Chrome and Edge also download their own Turkish translation file |
 | **Price and account** | None |
 | **Data that leaves your computer** | The video’s audio and text stay there unless you add a cloud service |
 
@@ -43,8 +43,8 @@
 
 <table>
   <tr><th width="25%">Chrome</th><th width="25%">Edge</th><th width="25%">Brave</th><th width="25%">Is yours missing?</th></tr>
-  <tr><td align="center"><img src="docs/images/tarayici-chrome.svg" width="200" alt="A lit kitchen; the person kneading dough speaks Turkish."></td><td align="center"><img src="docs/images/tarayici-edge.svg" width="200" alt="A lit workshop; the guitar maker speaks Turkish."></td><td align="center"><img src="docs/images/tarayici-brave.svg" width="200" alt="A lit room; a cable with a key at its end runs to the lamp."></td><td align="center"><a href="https://github.com/cebersaban44-rgb/dubmotion/issues/new?template=browser.yml"><img src="docs/images/tarayici-baska.svg" width="200" alt="Tell us: a dark room, the microphone is waiting for you."></a></td></tr>
-  <tr><td align="center" valign="top">138 or later. Nothing else needed.</td><td align="center" valign="top">148 or later. Nothing else needed.</td><td align="center" valign="top">You connect a free translation service once: Gemini, DeepL or Groq.</td><td align="center" valign="top">Firefox, Opera, Vivaldi… <a href="https://github.com/cebersaban44-rgb/dubmotion/issues/new?template=browser.yml">Tell us</a></td></tr>
+  <tr><td align="center"><img src="docs/images/tarayici-chrome.svg" width="200" alt="A lit kitchen; the person kneading dough speaks Turkish."></td><td align="center"><img src="docs/images/tarayici-edge.svg" width="200" alt="A lit workshop; the guitar maker speaks Turkish."></td><td align="center"><img src="docs/images/tarayici-brave.svg" width="200" alt="A lit room; two people at microphones are speaking Turkish."></td><td align="center"><a href="https://github.com/cebersaban44-rgb/dubmotion/issues/new?template=browser.yml"><img src="docs/images/tarayici-baska.svg" width="200" alt="Tell us: a dark room, the microphone is waiting for you."></a></td></tr>
+  <tr><td align="center" valign="top">138 or later. Nothing else needed.</td><td align="center" valign="top">148 or later. Nothing else needed.</td><td align="center" valign="top">Nothing else needed. Setup also downloads a translation model.</td><td align="center" valign="top">Firefox, Opera, Vivaldi… <a href="https://github.com/cebersaban44-rgb/dubmotion/issues/new?template=browser.yml">Tell us</a></td></tr>
 </table>
 
 ## Your eyes stay on the video
@@ -83,7 +83,7 @@
 </p>
 
 1. **It listens.** It reads the video’s captions if there are any. If not, it turns the audio the player downloads ahead into text.
-2. **It translates.** It uses your browser’s built-in translator. You can connect a cloud service with your own key.
+2. **It translates.** It uses your browser’s built-in translator or, if there is none, the translation model that setup downloads. You can connect a cloud service with your own key.
 3. **It speaks.** It makes the Turkish voice on the graphics card and places each sentence where the speaker says it.
 
 More: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
@@ -95,7 +95,7 @@ The first engine worked, but it was no good to watch with. We measured, dropped 
 | | Before | Now |
 |---|---|---|
 | When Turkish starts in a video without captions | 11.2 seconds late | in step |
-| Words of the video heard in Turkish | 87% | 99.5% |
+| Words of the video heard in Turkish (measured with cloud services) | 87% | 99.5% |
 | Memory of the extension at its peak | 2.8 GB | 0.7 GB |
 
 What we measured, which ideas failed and which tests misled us: **[The engineering behind Dubmotion](docs/ENGINEERING.md)**.
@@ -141,7 +141,7 @@ Results of our own test. The percentages compare each service with your computer
 | **Cloudflare** | listens, doesn’t translate | 6 |
 | **Your computer** | 76 | 9 |
 
-From our own test. We had all of them translate the same 72 English sentences. AI judges, who didn’t know whose translation it was, scored each one out of 100. A 20% higher score doesn’t mean 20% more sentences are right; it’s only the gap between two scores. The number of sentences is small, so the gap may differ on your videos.
+From our own test. We had all of them translate the same 72 English sentences; your computer’s score is that of the translator in Chrome. AI judges, who didn’t know whose translation it was, scored each one out of 100. A 20% higher score doesn’t mean 20% more sentences are right; it’s only the gap between two scores. The number of sentences is small, so the gap may differ on your videos.
 
 For turning speech into text, we counted the wrong words in 8 English videos. We tried Cloudflare on 5 of them.
 
@@ -158,7 +158,7 @@ For turning speech into text, we counted the wrong words in 8 English videos. We
 | **Groq** | Turns speech into text, translates when needed | About 105 minutes a day |
 | **Cloudflare** | Turns speech into text, doesn’t translate | By our calculation, about 3.5 hours a day |
 
-You connect a service with your own free key and can turn it off whenever you like. There is one exception: if your browser has no translator (Brave) or it doesn’t work on your computer, you need a service for the translation. Then Turkish stops when the service runs out.
+You connect a service with your own free key and can turn it off whenever you like.
 
 </details>
 
@@ -217,7 +217,7 @@ Setup looks at your computer and tells you. If the Turkish voice can’t run smo
 <summary><b>Videos in other languages?</b></summary>
 <br>
 
-English is ready, the others are experimental. Russian and Ukrainian run on your computer. Spanish, German, French, Italian, Portuguese and Polish become available once you connect Groq or Cloudflare.
+English is ready, the others are experimental. Russian and Ukrainian run on your computer (Brave needs a translation service for them). Spanish, German, French, Italian, Portuguese and Polish become available once you connect Groq or Cloudflare.
 
 </details>
 
@@ -243,12 +243,12 @@ You need Node.js 24.
 
 ```
 npm ci
-npm run build -- --local
+npm run build
 ```
 
-The speech models are not published yet, so for now a build from source has no Turkish voice.
+During setup it downloads the speech models from Hugging Face, about 255 MB.
 
-Then turn on developer mode in `chrome://extensions` and load the `dist/extension-local` folder. To contribute, see [CONTRIBUTING.md](CONTRIBUTING.md).
+Then turn on developer mode in `chrome://extensions` and load the `dist/extension` folder. To contribute, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Help
 

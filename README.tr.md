@@ -35,7 +35,7 @@
 | **Kime göre** | İngilizce videoları altyazı okumadan izlemek isteyenlere |
 | **Diller** | İngilizceden Türkçeye. Diğer kaynak diller deneme aşamasında |
 | **Gerekenler** | Windows; Chrome 138, Edge 148 ya da üstü, ya da güncel Brave; 8 GB bellek, yeterli bir ekran kartı |
-| **Boyut** | Ses ve dil modelleri dahil yaklaşık 250 MB. Chrome ve Edge kendi Türkçe çeviri dosyasını bir kez indirir |
+| **Boyut** | Eklenti küçüktür. Ses ve dil dosyaları kurulumda bir kez iner, yaklaşık 255 MB. Chrome ve Edge kendi Türkçe çeviri dosyasını da indirir |
 | **Ücret ve hesap** | Yok |
 | **Dışarı giden veri** | Bulut servisi eklemezsen videonun sesi ve metni bilgisayarından çıkmaz |
 
@@ -43,8 +43,8 @@
 
 <table>
   <tr><th width="25%">Chrome</th><th width="25%">Edge</th><th width="25%">Brave</th><th width="25%">Seninki yok mu?</th></tr>
-  <tr><td align="center"><img src="docs/images/tarayici-chrome.svg" width="200" alt="Işığı yanan bir mutfak; hamur yoğuran kişi Türkçe konuşuyor."></td><td align="center"><img src="docs/images/tarayici-edge.svg" width="200" alt="Işığı yanan bir atölye; gitar ustası Türkçe konuşuyor."></td><td align="center"><img src="docs/images/tarayici-brave.svg" width="200" alt="Işığı yanan bir oda; lambasına, ucunda anahtar olan bir kablo gidiyor."></td><td align="center"><a href="https://github.com/cebersaban44-rgb/dubmotion/issues/new?template=browser.yml"><img src="docs/images/tarayici-baska.svg" width="200" alt="Bize söyle: ışığı kapalı bir oda, mikrofon seni bekliyor."></a></td></tr>
-  <tr><td align="center" valign="top">138 ya da üstü. Başka bir şey gerekmez.</td><td align="center" valign="top">148 ya da üstü. Başka bir şey gerekmez.</td><td align="center" valign="top">Bir kez ücretsiz bir çeviri servisi bağlarsın: Gemini, DeepL ya da Groq.</td><td align="center" valign="top">Firefox, Opera, Vivaldi… <a href="https://github.com/cebersaban44-rgb/dubmotion/issues/new?template=browser.yml">Bize söyle</a></td></tr>
+  <tr><td align="center"><img src="docs/images/tarayici-chrome.svg" width="200" alt="Işığı yanan bir mutfak; hamur yoğuran kişi Türkçe konuşuyor."></td><td align="center"><img src="docs/images/tarayici-edge.svg" width="200" alt="Işığı yanan bir atölye; gitar ustası Türkçe konuşuyor."></td><td align="center"><img src="docs/images/tarayici-brave.svg" width="200" alt="Işığı yanan bir oda; iki kişi mikrofon başında Türkçe konuşuyor."></td><td align="center"><a href="https://github.com/cebersaban44-rgb/dubmotion/issues/new?template=browser.yml"><img src="docs/images/tarayici-baska.svg" width="200" alt="Bize söyle: ışığı kapalı bir oda, mikrofon seni bekliyor."></a></td></tr>
+  <tr><td align="center" valign="top">138 ya da üstü. Başka bir şey gerekmez.</td><td align="center" valign="top">148 ya da üstü. Başka bir şey gerekmez.</td><td align="center" valign="top">Başka bir şey gerekmez. Kurulumda çeviri modeli de iner.</td><td align="center" valign="top">Firefox, Opera, Vivaldi… <a href="https://github.com/cebersaban44-rgb/dubmotion/issues/new?template=browser.yml">Bize söyle</a></td></tr>
 </table>
 
 ## Gözün videoda kalır
@@ -83,7 +83,7 @@
 </p>
 
 1. **Dinler.** Videonun altyazısı varsa onu okur, yoksa oynatıcının önden indirdiği sesi yazıya çevirir.
-2. **Çevirir.** Tarayıcının kendi çevirmenini kullanır. İstersen kendi anahtarınla bir bulut servisi bağlarsın.
+2. **Çevirir.** Tarayıcının kendi çevirmenini, o yoksa inen çeviri modelini kullanır. İstersen kendi anahtarınla bir bulut servisi bağlarsın.
 3. **Söyler.** Türkçe sesi ekran kartında üretir ve cümleyi konuşmayla aynı ana yerleştirir.
 
 Ayrıntısı: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (İngilizce).
@@ -95,7 +95,7 @@ Ayrıntısı: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (İngilizce).
 | | Önce | Şimdi |
 |---|---|---|
 | Altyazısız videoda Türkçe ne zaman başlıyor | 11,2 saniye sonra | aynı anda |
-| Videodaki kelimelerin ne kadarı Türkçe duyuluyor | %87 | %99,5 |
+| Videodaki kelimelerin ne kadarı Türkçe duyuluyor (bulut servisleriyle ölçüldü) | %87 | %99,5 |
 | Eklentinin belleği, en yüksek anında | 2,8 GB | 0,7 GB |
 
 Neyi nasıl ölçtük, hangi fikirler tutmadı, hangi testler bizi yanılttı: **[Dubmotion’ın mühendisliği](docs/ENGINEERING.tr.md)**.
@@ -141,7 +141,7 @@ Kendi denememizin sonuçları. Yüzdeler, bilgisayarınla aradaki farktır.
 | **Cloudflare** | dinler, çeviri yapmaz | 6 |
 | **Bilgisayarın** | 76 | 9 |
 
-Kendi denememizden. Aynı 72 İngilizce cümleyi hepsine çevirttik. Çevirinin kime ait olduğunu bilmeyen yapay zekâ hakemler her birine 100 üzerinden puan verdi. %20 yüksek puan, cümlelerin %20’si daha doğru demek değildir; yalnız iki puanın farkıdır. Cümle sayısı az, senin videolarında fark değişebilir.
+Kendi denememizden. Aynı 72 İngilizce cümleyi hepsine çevirttik; bilgisayarının puanı Chrome’daki çevirmenin puanıdır. Çevirinin kime ait olduğunu bilmeyen yapay zekâ hakemler her birine 100 üzerinden puan verdi. %20 yüksek puan, cümlelerin %20’si daha doğru demek değildir; yalnız iki puanın farkıdır. Cümle sayısı az, senin videolarında fark değişebilir.
 
 Konuşmayı yazıya dökmede 8 İngilizce videodaki yanlış kelimeleri saydık. Cloudflare’i bunların 5’inde denedik.
 
@@ -158,7 +158,7 @@ Konuşmayı yazıya dökmede 8 İngilizce videodaki yanlış kelimeleri saydık.
 | **Groq** | Konuşmayı yazıya döker, gerekince çevirir | Günde yaklaşık 105 dakika |
 | **Cloudflare** | Konuşmayı yazıya döker, çeviri yapmaz | Hesabımıza göre günde yaklaşık 3,5 saat |
 
-Servisi kendi ücretsiz anahtarınla bağlarsın, istediğin zaman kapatırsın. Bir istisna var: tarayıcının çevirmeni yoksa (Brave) ya da bilgisayarında çalışmıyorsa çeviri için bir servis gerekir. O zaman servisin hakkı bitince Türkçe de durur.
+Servisi kendi ücretsiz anahtarınla bağlarsın, istediğin zaman kapatırsın.
 
 </details>
 
@@ -217,7 +217,7 @@ Kurulum bilgisayarına bakar ve sonucu söyler. Türkçe ses akıcı üretilemiy
 <summary><b>Başka dillerdeki videolar?</b></summary>
 <br>
 
-İngilizce hazır, öbürleri deneme aşamasında. Rusça ve Ukraynaca bilgisayarında çalışır. İspanyolca, Almanca, Fransızca, İtalyanca, Portekizce ve Lehçe, Groq ya da Cloudflare bağlayınca açılır.
+İngilizce hazır, öbürleri deneme aşamasında. Rusça ve Ukraynaca bilgisayarında çalışır (Brave’de bir çeviri servisi gerekir). İspanyolca, Almanca, Fransızca, İtalyanca, Portekizce ve Lehçe, Groq ya da Cloudflare bağlayınca açılır.
 
 </details>
 
@@ -243,12 +243,12 @@ Node.js 24 gerekir.
 
 ```
 npm ci
-npm run build -- --local
+npm run build
 ```
 
-Ses ve dil modelleri henüz yayınlanmadı; şimdilik kaynaktan derlenen sürümde Türkçe ses olmaz.
+Ses ve dil modellerini kurulumda Hugging Face’ten indirir, yaklaşık 255 MB.
 
-Sonra `chrome://extensions` sayfasında geliştirici modunu aç ve `dist/extension-local` klasörünü yükle. Katkı için: [CONTRIBUTING.tr.md](CONTRIBUTING.tr.md).
+Sonra `chrome://extensions` sayfasında geliştirici modunu aç ve `dist/extension` klasörünü yükle. Katkı için: [CONTRIBUTING.tr.md](CONTRIBUTING.tr.md).
 
 ## Yardım
 
