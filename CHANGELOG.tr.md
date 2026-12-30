@@ -10,6 +10,7 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 - Yeni video artık önceki videonun ya da reklamın sözleriyle başlamıyor.
 - Chrome'u yeni açıp düğmeye hemen basınca ara sıra çıkan "Türkçe başlatılamadı" artık çıkmıyor.
+- Kurulumun sonundaki **İlk videoyu Türkçe izle** düğmesi, YouTube sayfayı kendiliğinden yenilediğinde de Türkçeyi başlatıyor.
 - Düğmeye video dururken basarsan artık Türkçenin hazırlandığını görüyorsun. Oynat'a basarsan video, Türkçesi hazır olunca başlar. Beklemek istemezsen oynat'a bir kez daha bas.
 - Sekmeyi Chrome'da susturunca artık Türkçe ses de susuyor. Sayfayı yenileyince ya da sayfadan ayrılınca duruyor.
 - Türkçe ses video ortasında bozulursa Dubmotion onu bir kez kendisi onarıyor. Olmazsa bunu söylüyor ve **Yeniden başlat** düğmesini gösteriyor. Eskiden düğme "açık" yazarken ses gelmeyebiliyordu.

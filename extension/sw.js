@@ -407,11 +407,12 @@ const API = {
     if (!tab) return toPage(t.id, { type: 'ui-start' }).then((r) => (r?.ok ? r : { ok: false, error: 'yenile' })); // pencereden: düğmeyle aynı yoldan
     return begin(t, m);
   },
-  'dub-stop': async (m, tab) => end(tab?.id ?? m.tabId ?? (await activeTab())?.id),
+  'dub-stop': async (m, tab) => (chrome.storage.local.remove('firstVideo'), end(tab?.id ?? m.tabId ?? (await activeTab())?.id)),
   prefs: async (m, tab) => {
     const { firstVideo } = await chrome.storage.local.get('firstVideo');
-    const now = !!firstVideo && Date.now() - firstVideo < 180000 && tab?.url === FIRST_VIDEO;
-    if (now) await chrome.storage.local.remove('firstVideo');
+    // İzin burada harcanmaz, Türkçe başlayınca ya da kullanıcı kapatınca silinir (session, dub-stop). (Hata: yeni bir Chrome'da YouTube sayfayı
+    // tema ve çerez seçimi yüzünden kendisi yeniliyor; izin ilk yüklenişte bitince ilk video Türkçe başlamıyordu.)
+    const now = !!firstVideo && Date.now() - firstVideo < 180000 && new URL(tab?.url || 'x:').searchParams.get('v') === new URL(FIRST_VIDEO).searchParams.get('v');
     const shortcut = (await chrome.commands.getAll().catch(() => [])).find((c) => c.name === 'dublaj-ac-kapa')?.shortcut || '';
     return { ...(await prefs()), firstVideo: now, shortcut };
   },
@@ -421,7 +422,7 @@ const API = {
   },
   session: (m, tab) => {
     if (tab) setSession(tab.id, m.session);
-    if (['acik', 'altyazi'].includes(m.session?.state)) chrome.storage.local.set({ lastUse: Date.now() });
+    if (['acik', 'altyazi'].includes(m.session?.state)) chrome.storage.local.set({ lastUse: Date.now() }), chrome.storage.local.remove('firstVideo');
     return { ok: true };
   },
   open: (m) => (openPage(m.page, m.section), { ok: true }),
