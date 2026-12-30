@@ -99,7 +99,7 @@ function kart() {
     case 'bakiliyor':
       return kartBasi('hazirlik', m('k_bakiliyor'), m('k_bakiliyorAlt'));
     case 'basla':
-      return [kartBasi('notr', m('k_kart'), m('k_kartAlt')), birincil(m('k_basla'), () => basla('yerel')), boyutNotu('yerel'), h('p', { class: 'not' }, m('k_onay'))];
+      return [kartBasi('notr', m(cevirmenYok() ? 'k_kartServis' : 'k_kart'), m(cevirmenYok() ? 'k_kartServisAlt' : 'k_kartAlt')), birincil(m('k_basla'), () => basla('yerel')), boyutNotu('yerel'), h('p', { class: 'not' }, m('k_onay'))];
     case 'zayif': {
       const gb = c.ram > 512 ? c.ram / 1024 : c.ram;
       const neden = gb > 0 && gb < EN_AZ_BELLEK ? m('k_zayif_bellek', { n: sayi(gb), en: EN_AZ_BELLEK }) : m('k_zayif_kart');

@@ -17,10 +17,12 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 - Düğmedeki ipucu artık sende gerçekten geçerli olan kısayolu gösteriyor; kısayolun yoksa hiçbir şey yazmıyor.
 - Bulut servislerini kapatmak ya da bir anahtarı silmek artık o anda geçerli oluyor, video sürerken de: başka hiçbir şey gönderilmiyor, işin kalanını bilgisayarın yapıyor.
 - Çeviri servisine artık yalnız videonun adı gidiyor, sayfaya ait başka bir şey gitmiyor. Eskiden YouTube'da aradığın sözler de gidebiliyordu.
+- Kendi çevirmeni olmayan bir tarayıcıda (Brave) oynatıcı artık olmayan bir çeviri paketini indirmeyi önermiyor, ücretsiz bir çeviri servisi bağlatıyor.
 
 ### Değişenler
 
 - Dubmotion çok daha az bellek kullanıyor.
+- Dubmotion'ı Microsoft Edge ve Brave'de de denedik. Edge'de başka bir şey gerekmiyor; Brave'de bir kez ücretsiz bir çeviri servisi bağlaman gerekiyor.
 - Türkçe ses artık GTX 900 ve 1000 serisi gibi eski ekran kartlarında da çalışmalı; bu kartlarda önceden yalnız altyazı vardı. Böyle bir kartta henüz deneyemedik. Sende varsa [nasıl gittiğini yaz](https://github.com/cebersaban44-rgb/dubmotion/discussions).
 - Kurulum artık çeviriyi kimin yapacağını soruyor: **Hibrit**, yani önce ücretsiz bir bulut servisi, sonra bilgisayarın; ya da yalnız bilgisayarın. Dört servisi de, ne iş yaptıklarını, ne kadarının ücretsiz olduğunu ve kendi denememizdeki sonuçlarını görüyorsun. Aynısı ayarlarda da var; "Daha iyi çeviri" bölümünün adı "Bulut servisleri" oldu.
 - Sorun bildirirken ekleyebildiğin teknik kayda artık oynatma listelerin, aramaların ve seçtiğin kanallar girmiyor. Kaydı bir video Türkçe sürerken silersen geri gelmiyor.

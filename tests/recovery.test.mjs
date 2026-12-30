@@ -219,6 +219,17 @@ test('the engine gave up: said even if the viewer is already on the next video',
   assert.equal(p.state(), 'sorun');
 });
 
+test('a browser without a translator of its own: offers a service, not a download that does not exist', async () => {
+  const p = page();
+  await p.turnOn();
+  p.ports[0].say({ type: 'mt-status', engine: 'yok' });
+  await wait(20);
+  assert.doesNotMatch(p.note() || '', /paketi/);
+  p.ports[0].say({ type: 'lang', state: 'ceviri' });
+  await wait(20);
+  assert.equal(p.note(), 'Bu tarayıcının kendi çevirmeni yok. Ücretsiz bir çeviri servisi bağla.');
+});
+
 test('the hint shows the shortcut the viewer has, or none', async () => {
   for (const [shortcut, shown] of [['Ctrl+Shift+Y', 'Ctrl+Shift+Y'], ['', null], [undefined, null]]) {
     const p = page({ shortcut });

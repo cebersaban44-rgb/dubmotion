@@ -4,18 +4,18 @@
 
 Son değişiklik: 30 Aralık 2026.
 
-Dubmotion, YouTube videolarını Türkçe seslendiren bir Chrome eklentisidir. Dinleme, çeviri ve konuşma senin bilgisayarında yapılır. Hesap yok, kullanım istatistiği yok, bize ait bir sunucu yok: sen bize yazmadıkça senden bize hiçbir şey gelmez. İzlediğin şey, ancak kendi anahtarınla bir bulut servisi bağlarsan bilgisayarından çıkar.
+Dubmotion, YouTube videolarını Türkçe seslendiren bir tarayıcı eklentisidir. Dinleme, çeviri ve konuşma senin bilgisayarında yapılır. Hesap yok, kullanım istatistiği yok, bize ait bir sunucu yok: sen bize yazmadıkça senden bize hiçbir şey gelmez. İzlediğin şey, ancak kendi anahtarınla bir bulut servisi bağlarsan bilgisayarından çıkar.
 
 ## Dubmotion ne zaman internete bağlanır?
 
 | Ne zaman | Ne gider | Nereye |
 |---|---|---|
-| Chrome'un Türkçe çeviri paketini indiren düğmeye bastığında | Paketi Chrome kendisi indirir | Google (Chrome üzerinden) |
+| Tarayıcının Türkçe çeviri paketini indiren düğmeye bastığında | Paketi tarayıcı kendisi indirir | Tarayıcının üreticisi; Chrome'da Google |
 | Altyazısı olan bir videoyu dublajladığında | Açık olan YouTube sayfasından o videonun altyazısı istenir; YouTube'un kendi oynatıcısı da aynısını yapar | YouTube |
 | **Yalnız kendi anahtarınla** | Aşağıdaki tabloya bak | Bağladığın servis |
 | **Sorun bildir** bölümünde **GitHub'da gönder**i seçtiğinde | Formda gördüğün metin. Form açılınca GitHub'a ulaşır, orada **Create** düğmesine basınca herkese açılır | GitHub |
-| Orada **E-postayla gönder**i seçtiğinde | Kendi e-posta uygulamanda bir ileti açılır. İçinde neyin ters gittiği, notun, formda bıraktıysan videonun adresi, Dubmotion ve Chrome sürümün, ekran kartın ve belleğin yazar. Okur, istersen değiştirir, kendin gönderirsin | Gönderirsen bize. O zaman e-posta adresini de görürüz |
-| Dubmotion'ı kaldırdığında (1.0.1 sürümünden başlayarak) | Chrome bizim bir sayfamızı açar; istersen neyin ters gittiğini orada söyleyebilirsin. Adresinde Dubmotion'ın sürüm numarası vardır, başka hiçbir şey yoktur. Sayfa kendiliğinden bir şey göndermez | Sayfayı barındıran GitHub. Her site gibi IP adresini görür |
+| Orada **E-postayla gönder**i seçtiğinde | Kendi e-posta uygulamanda bir ileti açılır. İçinde neyin ters gittiği, notun, formda bıraktıysan videonun adresi, Dubmotion ve tarayıcı sürümün, ekran kartın ve belleğin yazar. Okur, istersen değiştirir, kendin gönderirsin | Gönderirsen bize. O zaman e-posta adresini de görürüz |
+| Dubmotion'ı kaldırdığında (1.0.1 sürümünden başlayarak) | Tarayıcı bizim bir sayfamızı açar; istersen neyin ters gittiğini orada söyleyebilirsin. Adresinde Dubmotion'ın sürüm numarası vardır, başka hiçbir şey yoktur. Sayfa kendiliğinden bir şey göndermez | Sayfayı barındıran GitHub. Her site gibi IP adresini görür |
 
 Başka hiçbir yere bağlanmaz.
 
@@ -37,10 +37,10 @@ Sen kendi anahtarını yapıştırana kadar hepsi kapalıdır; tek ayarla yenide
 
 ## Bilgisayarında ne durur?
 
-Aşağıdakilerin hepsi Chrome'un bu eklentiye ayırdığı depoda kalır. YouTube dahil hiçbir site okuyamaz.
+Aşağıdakilerin hepsi tarayıcının bu eklentiye ayırdığı depoda kalır. YouTube dahil hiçbir site okuyamaz.
 
 - **Ayarların**, hep dublajlanmasını istediğin kanalların adları ve her servisi kullanmayı ne zaman kabul ettiğin.
-- **Anahtarların, şifreli.** Dubmotion'ın kendi sayfaları da yalnız son dört karakteri gösterir. Şifreyi açan değer aynı Chrome profilinde durur; yani anahtarlar ortada düz yazı olarak durmaz, ama bilgisayar hesabını yöneten ya da bu profilin kopyasını alan biri yine de ulaşabilir.
+- **Anahtarların, şifreli.** Dubmotion'ın kendi sayfaları da yalnız son dört karakteri gösterir. Şifreyi açan değer aynı tarayıcı profilinde durur; yani anahtarlar ortada düz yazı olarak durmaz, ama bilgisayar hesabını yöneten ya da bu profilin kopyasını alan biri yine de ulaşabilir.
 - Kalan hakkı göstermek için **sayaçlar**: her servisi ne kadar kullandığın.
 - **Dublajladığın son beş videonun teknik kaydı:** videonun adresi ve adı, söylenenler ve çevirisi, zamanlamalar, hatalar, tarayıcı sürümün, belleğin ve işlemci sayın. Kendiliğinden hiçbir yere gönderilmez. Bildirimine eklersen bilgisayarına dosya olarak iner ve ancak o dosyayı kendin iliştirirsen gider. Anahtarların bu kayıtta yer almaz.
 - **Sayfalar için küçük notlar:** hangi ipuçlarını ve hangi yenilik haberini gördüğün.
@@ -50,7 +50,7 @@ Videonun sesi gerektiği sürece bellekte tutulur, kaydedilmez. Dubmotion video,
 
 ## Silmek
 
-**Ayarlar › Gizlilik ve depolama** bölümünde her biri için ayrı düğme var: teknik kaydı sil, servis anahtarlarını sil, ayarları sıfırla (kanalların da silinir). Oradaki **Dubmotion'ı kaldır** ya da eklentiyi Chrome'dan kaldırmak, ses ve dil modelleri dahil her şeyi siler. Yalnız Chrome'un kendi çeviri paketi Chrome'da kalır.
+**Ayarlar › Gizlilik ve depolama** bölümünde her biri için ayrı düğme var: teknik kaydı sil, servis anahtarlarını sil, ayarları sıfırla (kanalların da silinir). Oradaki **Dubmotion'ı kaldır** ya da eklentiyi tarayıcıdan kaldırmak, ses ve dil modelleri dahil her şeyi siler. Yalnız tarayıcının kendi çeviri paketi tarayıcıda kalır.
 
 ## Bu izinleri neden istiyor?
 

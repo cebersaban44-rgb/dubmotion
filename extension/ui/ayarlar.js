@@ -733,8 +733,13 @@ async function kontrolEt() {
 
 // ---------------------------------------------------------------- sorun bildir
 
-const chromeSurumu = () => /Chrom(?:e|ium)\/(\d+)/.exec(navigator.userAgent)?.[1] || '';
-const surumler = () => `Dubmotion ${surum()}, Chrome ${chromeSurumu()}`;
+// Sorun bildirirken hangi tarayıcı olduğu da yazar: "Brave 159", "Microsoft Edge 159", "Google Chrome 159"
+const tarayici = () => {
+  const b = (navigator.userAgentData?.brands || []).filter((x) => !/not.?a.?brand/i.test(x.brand.replace(/[^a-z]/gi, '')));
+  const x = b.find((y) => y.brand !== 'Chromium') || b[0];
+  return x ? `${x.brand} ${x.version}` : `Chrome ${/Chrom(?:e|ium)\/(\d+)/.exec(navigator.userAgent)?.[1] || ''}`;
+};
+const surumler = () => `Dubmotion ${surum()}, ${tarayici()}`;
 const bilgisayar = () => {
   const c = cihazKaydi(ayar.setup);
   return [c?.gpu, c?.ram && `${Math.round(c.ram)} GB`].filter(Boolean).join(', ');

@@ -26,8 +26,8 @@ test('private things are found, and the message does not repeat them', () => {
   assert.deepEqual(rules('results/s.json', '"gro' + 'q": "0123456789abcdef0123"'), ['API key']);
 });
 test('only our contact address may be published, and only where people look for it', () => {
-  for (const f of ['extension/ui/api.js', 'PRIVACY.md', 'PRIVACY.tr.md', 'SUPPORT.md', 'SUPPORT.tr.md', 'SECURITY.md', 'site/kaldirildi.js', 'site/gizlilik/index.html', 'site/en/privacy/index.html']) assert.deepEqual(checkMail(f, `x ${CONTACT}.`), [], f);
-  assert.deepEqual(checkMail('site/index.html', CONTACT), ['site/index.html:1: e-mail address']);
+  for (const f of ['extension/ui/api.js', 'PRIVACY.md', 'PRIVACY.tr.md', 'SUPPORT.md', 'SUPPORT.tr.md', 'SECURITY.md', 'site/kaldirildi.js', 'site/index.html', 'site/en/index.html', 'site/gizlilik/index.html', 'site/en/privacy/index.html']) assert.deepEqual(checkMail(f, `x ${CONTACT}.`), [], f);
+  assert.deepEqual(checkMail('site/stil.css', CONTACT), ['site/stil.css:1: e-mail address']);
   assert.deepEqual(checkMail('engine/common.js', `// a\n// ${CONTACT}`), ['engine/common.js:2: e-mail address']);
   const other = 'someone' + '@' + 'mail.test';
   assert.deepEqual(checkMail('PRIVACY.md', `${CONTACT}, ${other}`), ['PRIVACY.md:1: e-mail address']);

@@ -1,0 +1,45 @@
+name: Another browser / Başka bir tarayıcı
+description: Ask for a browser, or tell us how Dubmotion works in yours. / Bir tarayıcı isteyin ya da Dubmotion'ın sizinkinde nasıl çalıştığını yazın.
+title: "[Browser] "
+labels: ["browser"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Write in English or Turkish. *Türkçe yazabilirsiniz.*
+
+        Is your browser [already on the list](https://github.com/cebersaban44-rgb/dubmotion/issues?q=label%3Abrowser)? Then a 👍 there is enough: we look at the most wanted ones first. *Tarayıcınız listede varsa oraya 👍 bırakmanız yeter; en çok istenene önce bakıyoruz.*
+  - type: dropdown
+    id: browser
+    attributes:
+      label: Which browser? / Hangi tarayıcı?
+      options:
+        - Firefox
+        - Opera
+        - Opera GX
+        - Vivaldi
+        - Arc
+        - Yandex Browser
+        - Safari
+        - Brave
+        - Microsoft Edge
+        - Another one / Başka biri
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What would you like to tell us? / Ne söylemek istersiniz?
+      options:
+        - I would like Dubmotion there / Dubmotion orada da olsun
+        - I tried it and it works / Denedim, çalışıyor
+        - I tried it and something doesn't work / Denedim, çalışmayan bir şey var
+    validations:
+      required: true
+  - type: textarea
+    id: detail
+    attributes:
+      label: Anything else? / Eklemek istediğiniz bir şey var mı?
+      description: The browser's name if it isn't on the list, its version, or what happened when you tried. / Listede yoksa tarayıcının adı, sürümü ya da denediğinizde ne olduğu.
+    validations:
+      required: false
