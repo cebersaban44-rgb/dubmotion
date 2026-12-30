@@ -1,18 +1,25 @@
 // Sayfaların motorla tek bağı: chrome.storage.local ve chrome.runtime mesajları (sözleşme: docs/ARCHITECTURE.md).
 // Sayfa eklenti dışında açılırsa (geliştirme sunucusu) aynı çağrılara örnek motor cevap verir; hâli adresteki
 // ?ornek=… seçer. Kayıtlı anahtarı sayfalar okuyamaz: motor şifreli saklar, burada yalnız son dört harfi görünür.
+import { YENILIKLER, arayuzDili } from './metin.js';
 
 export const EKLENTI = typeof chrome !== 'undefined' && Boolean(chrome.runtime?.id);
 
 /** GitHub deposunun adresi, örneğin 'https://github.com/ad/dubmotion'. Boşken bağlantılar ve "GitHub'da gönder" gizli kalır. */
 const DEPO_ADRESI = 'https://github.com/cebersaban44-rgb/dubmotion';
 export const depoAdresi = () => DEPO_ADRESI || (ornekSecim('depo') ? 'https://github.com/ornek/dubmotion' : '');
+/** Sorun bildirilecek e-posta adresi. Boşken "E-postayla gönder" hiçbir yerde görünmez. */
+const EPOSTA = 'cebersaban44@gmail.com';
+export const eposta = () => EPOSTA || (ornekSecim('eposta') ? 'ornek@example.com' : '');
+/** Mağaza sayfası; sonuna /reviews eklenince puanlar açılır. */
+export const MAGAZA = 'https://chromewebstore.google.com/detail/neofikkcjkbhlmbfhmnmfjphadbgapak';
 
+// dinler: videonun sesini yazıya döker (motor: cloud-asr.js) · cevirir: metni Türkçeye çevirir (cloud-mt.js)
 export const SERVISLER = [
-  { id: 'groq', ad: 'Groq', donem: 'simdi', dinler: true, sayfa: 'https://console.groq.com/keys', dugme: 'Create API Key' },
-  { id: 'deepl', ad: 'DeepL', donem: 'ay', dinler: false, sayfa: 'https://www.deepl.com/your-account/keys', dugme: 'Create key' },
-  { id: 'gemini', ad: 'Gemini', donem: 'gun', dinler: false, sayfa: 'https://aistudio.google.com/apikey', dugme: 'Create API key' },
-  { id: 'cloudflare', ad: 'Cloudflare', donem: 'gun', dinler: true, sayfa: 'https://dash.cloudflare.com/profile/api-tokens', dugme: 'Create Token' },
+  { id: 'groq', ad: 'Groq', donem: 'simdi', dinler: true, cevirir: true, sayfa: 'https://console.groq.com/keys', dugme: 'Create API Key' },
+  { id: 'deepl', ad: 'DeepL', donem: 'ay', dinler: false, cevirir: true, sayfa: 'https://www.deepl.com/your-account/keys', dugme: 'Create key' },
+  { id: 'gemini', ad: 'Gemini', donem: 'gun', dinler: false, cevirir: true, sayfa: 'https://aistudio.google.com/apikey', dugme: 'Create API key' },
+  { id: 'cloudflare', ad: 'Cloudflare', donem: 'gun', dinler: true, cevirir: false, sayfa: 'https://dash.cloudflare.com/profile/api-tokens', dugme: 'Create Token' },
 ];
 export const servisBul = (id) => SERVISLER.find((s) => s.id === id);
 
@@ -144,7 +151,7 @@ export async function anahtarOzeti() {
 /** Çeviri yapabilen bir servis bağlı ve açık mı? (Cloudflare yalnız konuşmayı anlar.) */
 export async function ceviriServisiVar() {
   const [k, { cloudOn = true }] = await Promise.all([anahtarlar(), depo.get(['cloudOn'])]);
-  return cloudOn && Boolean(k.groq || k.deepl || k.gemini);
+  return cloudOn && SERVISLER.some((s) => s.cevirir && k[s.id]);
 }
 
 /** Yeni anahtarı ya da (anahtar verilmezse) kayıtlı olanı dener: { ok, error }. */
@@ -266,6 +273,9 @@ export function kisaAdres(url, t) {
   return t > 0 ? `${kisa}${v ? '&' : '?'}t=${Math.floor(t)}s` : kisa;
 }
 
+/** Kaldırınca bir sayfa açılacak mı? Yalnız motor bilir (sw.js SITE_ACIK). */
+export const kaldirmaSayfasiVar = async () => (await mesaj('site', {}, 5000))?.kaldirma === true;
+
 // ---------------------------------------------------------------- paketler: ortak hesap
 
 /** Kurulumda inmesi gerekenler. Yalnız altyazı kipinde ses paketi gerekmez. */
@@ -326,7 +336,27 @@ export async function ceviriIndir(ilerleme, kaynak = 'en') {
 
 // ---------------------------------------------------------------- tarayıcıdan okunanlar
 
-export const surum = () => (EKLENTI ? chrome.runtime.getManifest().version : '1.0');
+export const surum = () => (EKLENTI ? chrome.runtime.getManifest().version : '1.0.1');
+
+/** Bütün değişiklikler, arayüzün dilinde; depo adresi yoksa ''. */
+export const degisiklikAdresi = () => depoAdresi() && `${depoAdresi()}/blob/main/CHANGELOG${arayuzDili() === 'en' ? '' : '.tr'}.md`;
+
+// yenilik = { gorulen, acilan, an }: haberi görülen son sürüm (motor yazar), ekranda duran haber ve ilk göründüğü an.
+const surumSirasi = (a, b) => a.localeCompare(b, 'en', { numeric: true });
+/**
+ * Güncellemeden sonra gösterilecek haberin sürümü ya da ''. Haber kapatılınca bir daha çıkmaz; kapatılmazsa ilk göründükten bir gün
+ * sonra kendiliğinden kalkar. Yeni kuranda gorulen zaten kurduğu sürümdür.
+ */
+export async function yenilikSurumu() {
+  const { yenilik } = await depo.get(['yenilik']).catch(() => ({}));
+  if (!yenilik?.gorulen) return '';
+  const yeni = Object.keys(YENILIKLER).filter((v) => surumSirasi(v, yenilik.gorulen) > 0 && surumSirasi(v, surum()) <= 0).sort(surumSirasi).at(-1);
+  if (!yeni) return '';
+  if (yenilik.acilan !== yeni) depo.set({ yenilik: { ...yenilik, acilan: yeni, an: Date.now() } });
+  else if (Date.now() - yenilik.an > 864e5) return yenilikGoruldu(), '';
+  return yeni;
+}
+export const yenilikGoruldu = () => depo.set({ yenilik: { gorulen: surum() } });
 
 /** Kısayolun gerçek tuşu; manifestte komut yoksa tasarımdaki Alt + T gösterilir ve değiştirilemez. */
 export async function kisayol() {
@@ -350,7 +380,7 @@ export async function taniKaydi() {
   if (!diag || !Object.keys(diag).length) return null;
   return JSON.stringify({ sessions: diag }, (k, v) => (k === 'cloudKeys' || k === 'consent' ? undefined : typeof v === 'string' ? v.replace(ANAHTAR_BICIMI, '[anahtar]') : v), 1);
 }
-const ANAHTAR_BICIMI = /gsk_\w{16,}|AIza[\w-]{20,}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}(?::fx)?|Bearer\s+\S+/gi;
+const ANAHTAR_BICIMI = /gsk_\w{16,}|AIza[\w-]{20,}|AQ\.[\w-]{20,}|cf(?:ut|at|k)_[\w-]{16,}|hf_\w{16,}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}(?::fx)?|Bearer\s+\S+/gi;
 export const taniVarMi = async () => Object.keys((await depo.get(['diag'])).diag || {}).length > 0;
 export const taniSil = () => ayarYaz({ diag: {} });
 
@@ -367,9 +397,11 @@ function ornekKur() {
   const adim = ornekSecim('adim');
   const karsilamada = /karsilama/.test(location.pathname);
   const kurulumda = karsilamada || ['kurulum', 'kurulum-durdu'].includes(hal);
-  const inik = !kurulumda || ['olcu', 'hazir', 'altyazi'].includes(adim);
+  const indirme = ornekSecim('indirme'); // yarim · durdu · bitti: ekran görüntüsü için duran indirme
+  const inik = !kurulumda || ['olcu', 'hazir', 'altyazi'].includes(adim) || indirme === 'bitti';
   const zayif = hal === 'zayif' || adim === 'altyazi';
   const bagli = ['hak-bitti', 'ilk', 'servisli', 'servis-kapali', 'anahtar-bozuk'].includes(hal);
+  const baglilar = ornekSecim('bagli').split(',').filter(servisBul); // ?bagli=gemini,deepl: hangi servisler bağlı görünsün
   let bozuk = hal === 'anahtar-bozuk';
   const kart = { state: zayif ? 'yetmiyor' : hal === 'sinirda' ? 'sinirda' : 'uygun', gpu: zayif ? 'Intel UHD Graphics 620' : 'NVIDIA GeForce GTX 1650', ram: 16 };
   const kayit = {
@@ -383,12 +415,13 @@ function ornekKur() {
     subOrig: hal === 'ikisi',
     voice: hal === 'tek-ses' ? 'F4' : 'auto',
     cloudOn: hal !== 'servis-kapali',
-    cloudKeys: bagli ? { groq: { s: 'ornek', son: '3f7a' }, ...(hal === 'ilk' ? {} : { deepl: { s: 'ornek', son: '91c2' } }) } : {},
+    cloudKeys: bagli ? { groq: { s: 'ornek', son: '3f7a' }, ...(hal === 'ilk' ? {} : { deepl: { s: 'ornek', son: '91c2' } }) } : Object.fromEntries(baglilar.map((id) => [id, { s: 'ornek', son: '3f7a' }])),
     consent: {},
-    setup: !kurulumda ? { done: true, mode: zayif ? 'altyazi' : 'yerel', device: kart } : inik ? { done: true, mode: zayif ? 'altyazi' : 'yerel', ...(adim === 'olcu' ? {} : { device: kart }) } : { done: false },
+    setup: !kurulumda ? { done: true, mode: zayif ? 'altyazi' : 'yerel', device: kart } : inik ? { done: true, mode: zayif ? 'altyazi' : 'yerel', ...(['secim', 'servis'].includes(adim) ? {} : { secim: 'yerel' }), ...(adim === 'olcu' ? {} : { device: kart }) } : { done: false },
     theme: { acik: 'acik', koyu: 'koyu' }[ornekSecim('tema')] || 'auto',
     uiLang: ornekSecim('dil') === 'en' ? 'en' : 'tr',
     diag: { 1767052800000: { note: 'örnek kayıt' } },
+    ...(ornekSecim('yenilik') ? { yenilik: { gorulen: '1.0.0' } } : {}), // ?yenilik=1: 1.0.0'dan yeni güncellenmiş gibi
   };
 
   const paket = (id, mbayt, required, state) => ({ id, name: id, bytes: mbayt * 1e6, got: state === 'var' ? mbayt * 1e6 : 0, state, required });
@@ -435,6 +468,12 @@ function ornekKur() {
     liste[1].state = liste[2].state = hal === 'kurulum' ? 'sirada' : 'hata';
     kayit.setup.mode = 'yerel';
     if (hal === 'kurulum') setTimeout(yuru, 0);
+  }
+
+  if (karsilamada && (indirme === 'yarim' || indirme === 'durdu')) {
+    liste[0].got = 118e6;
+    liste.forEach((p) => p.required && (p.state = indirme === 'yarim' ? 'iniyor' : 'hata'));
+    kayit.setup.mode = zayif ? 'altyazi' : 'yerel';
   }
 
   const oturumlar = {
@@ -490,7 +529,7 @@ function ornekKur() {
       return { ok: true };
     },
     'key-test': async () => {
-      await bekle(1200);
+      await bekle(hal === 'anahtar-uzun' ? 25000 : 1200);
       const error = { 'anahtar-hata': 'gecersiz', 'baglanti-yok': 'baglanti', 'anahtar-limit': 'limit' }[hal];
       return error ? { ok: false, error } : { ok: true, left: null };
     },
@@ -527,6 +566,7 @@ function ornekKur() {
       return { ok: true, speed: 0.2 };
     },
     'first-video': () => ({ ok: hal !== 'video-hata' }),
+    site: () => ({ kaldirma: Boolean(ornekSecim('site')) }), // ?site=1: kaldırma sayfası yayındaymış gibi
     packs: () => kopya(liste),
     'pack-get': ({ ids }) => {
       liste.forEach((p) => ids.includes(p.id) && p.state !== 'var' && (p.state = 'sirada'));
@@ -556,7 +596,7 @@ function ornekKur() {
     yaz: (parca) => void Object.assign(kayit, kopya(parca)),
     mesaj: async (type, ek) => cevaplar[type]?.(ek) ?? null,
     dinle: (d) => dinleyenler.push(d),
-    ceviri: hal === 'ceviri-olmaz' ? 'olmaz' : (kurulumda && !inik) || hal === 'ceviri-eksik' ? 'yok' : 'var',
+    ceviri: hal === 'ceviri-olmaz' ? 'olmaz' : (kurulumda && !inik && !indirme) || hal === 'ceviri-eksik' ? 'yok' : 'var',
     async ceviriIndir(ilerleme) {
       for (let y = 0; y <= 100; y += 10) {
         ilerleme?.(y);

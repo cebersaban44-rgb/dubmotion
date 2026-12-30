@@ -3,12 +3,13 @@
 import { m, dilKur, dilAdi } from './metin.js';
 import {
   EKLENTI, SERVISLER, ayarOku, ayarYaz, ayarDinle, durum, kullanim, paketler, dubBaslat, dubDurdur, motorDinle, ac, kurulumPaketleri, kurulumYaz,
-  indirmeOzeti, mb, ceviriDurumu, ceviriIndir, sayfayiYenile, izinVar,
+  indirmeOzeti, mb, ceviriDurumu, ceviriIndir, sayfayiYenile, izinVar, yenilikSurumu, yenilikGoruldu,
 } from './api.js';
-import { h, ikon, yuz, kapsul, bolmeli, kimlik, dugme, disBaglanti, cubuk, temaUygula, duyur, yenile, hakYazisi } from './parca.js';
+import { h, ikon, yuz, kapsul, bolmeli, kimlik, dugme, disBaglanti, cubuk, temaUygula, duyur, yenile, hakYazisi, yenilikKarti } from './parca.js';
 
 const kok = document.getElementById('kok');
 let ayar;
+let haber = ''; // güncellemeden sonra bir kez gösterilecek sürüm
 let tab = null;
 let oturum = null;
 let yanitYok = false;
@@ -35,7 +36,12 @@ function yuzHali() {
 }
 
 function ciz() {
-  yenile(kok, [h('div', { class: 'ust' }, yuz(28, yuzHali()), m('ad')), govde(), ayak()], '.asil .dugme:not(:disabled)');
+  yenile(kok, [h('div', { class: 'ust' }, yuz(28, yuzHali()), m('ad')), haber && !kurulumEksik() && yenilikKarti(haber, haberiKapat), govde(), ayak()], '.asil .dugme:not(:disabled)');
+}
+function haberiKapat() {
+  haber = '';
+  yenilikGoruldu();
+  ciz();
 }
 
 const baslik = (yazi, alt, dil) => h('div', { class: 'baslik' }, h('h1', { lang: dil, title: yazi }, yazi), alt && h('p', null, alt));
@@ -199,7 +205,7 @@ ayarDinle((parca) => {
   ciz();
 });
 
-ayar = await ayarOku();
+[ayar, haber] = await Promise.all([ayarOku(), yenilikSurumu()]);
 dilKur(ayar.uiLang);
 temaUygula(ayar.theme);
 if (!EKLENTI) document.title += ` (${m('ornek')})`;

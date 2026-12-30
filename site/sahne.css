@@ -1,0 +1,49 @@
+/* Açılış sahnesinin kendi hareketleri: "Işığı yanan oda". arac/sahne.py yazar; sahne değişince bu dosya da değişir.
+   Yalnız transform ve opacity oynar, süzgeç yok. Turkuaz = o odada Türkçe konuşuluyor. */
+.gece { opacity: .4; transition: opacity .7s; }
+.isilti, .cerceve { opacity: 0; transition: opacity .6s, stroke .3s; }
+.isin { opacity: .3; transition: opacity 1s; }
+.ses { color: #C9D0D2; opacity: .7; transform: scale(.74); transition: transform .5s var(--yumusak), opacity .5s, color .3s; }
+.acilis[data-cumle="0"] .o0 .gece { opacity: 0; }
+.acilis[data-cumle="0"] .o0 .cerceve, .acilis[data-cumle="0"] .o0 .isilti { opacity: 1; }
+.acilis[data-cumle="0"] .o0 .ses { color: #fff; opacity: 1; transform: scale(1.12); }
+.acilis[data-cumle="1"] .o1 .gece { opacity: 0; }
+.acilis[data-cumle="1"] .o1 .cerceve, .acilis[data-cumle="1"] .o1 .isilti { opacity: 1; }
+.acilis[data-cumle="1"] .o1 .ses { color: #fff; opacity: 1; transform: scale(1.12); }
+.acilis[data-cumle="2"] .o2 .gece { opacity: 0; }
+.acilis[data-cumle="2"] .o2 .cerceve, .acilis[data-cumle="2"] .o2 .isilti { opacity: 1; }
+.acilis[data-cumle="2"] .o2 .ses { color: #fff; opacity: 1; transform: scale(1.12); }
+.acilis[data-cumle="1"] .isin { opacity: 1; }
+[data-durum="acik"] .cerceve { stroke: var(--turkuaz); }
+.acilis[data-durum="acik"][data-cumle="0"] .o0 .ses { color: var(--turkuaz); }
+.acilis[data-durum="acik"][data-cumle="1"] .o1 .ses { color: var(--turkuaz); }
+.acilis[data-durum="acik"][data-cumle="2"] .o2 .ses { color: var(--turkuaz); }
+@media (prefers-reduced-motion: no-preference) {
+  .js .acilis[data-cumle="0"] .o0 .cubuk { animation: konus .52s ease-in-out infinite alternate; }
+  .js .acilis[data-cumle="1"] .o1 .cubuk { animation: konus .52s ease-in-out infinite alternate; }
+  .js .acilis[data-cumle="2"] .o2 .cubuk { animation: konus .52s ease-in-out infinite alternate; }
+  .js .acilis[data-cumle="0"] .hamur { animation: kabar 4.6s var(--yumusak) both; }
+  .js .acilis[data-cumle="2"] .tel { animation: tel .09s linear infinite alternate; }
+  .js .o-el { animation: el 2.8s ease-in-out infinite alternate; }
+  .js .ox + .ox .o-el { animation-delay: -1.7s; }
+  .js .acilis[data-duruyor] .katlar * { animation-play-state: paused; }
+}
+.hamur { transform-origin: 107px 92px; }
+.o-el { transform-origin: -4px -70px; }
+@keyframes konus { from { transform: scaleY(.55); } to { transform: scaleY(1.1); } }
+@keyframes kabar { from { transform: scale(.86, .62); } to { transform: none; } }
+@keyframes tel { from { transform: translateY(-.7px); } to { transform: translateY(.7px); } }
+@keyframes el { from { transform: rotate(-3deg); } to { transform: rotate(4deg); } }
+
+/* Dar ya da dik ekran: bina küçülmez, kamera konuşan odaya yaklaşır; komşuların kenarı görünür */
+@media (max-width: 899px), (max-aspect-ratio: 11/10) {
+  .kamera { transition: transform 1.2s var(--yumusak); }
+  .acilis[data-cumle="0"] .kamera { transform: translate(-3407.0px, -615.7px) scale(2.72); }
+  .acilis[data-cumle="1"] .kamera { transform: translate(-3190.4px, 27.6px) scale(2.4); }
+  .acilis[data-cumle="2"] .kamera { transform: translate(-4967.7px, -1482.5px) scale(3.1); }
+}
+@media (min-width: 600px) and (max-width: 899px), (min-width: 600px) and (max-aspect-ratio: 11/10) {
+  .acilis[data-cumle="0"] .kamera { transform: translate(-4106.5px, -764.6px) scale(3.1); }
+  .acilis[data-cumle="1"] .kamera { transform: translate(-4188.4px, -60.4px) scale(2.9); }
+  .acilis[data-cumle="2"] .kamera { transform: translate(-5391.4px, -1607.2px) scale(3.3); }
+}

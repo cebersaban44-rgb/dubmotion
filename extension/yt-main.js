@@ -4,6 +4,7 @@
 // Bu dosya eklenti yetkisi taşımaz; sonucu sayfa olayıyla (CustomEvent) köprü betiğine iletir.
 (() => {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const DENEME = false; // #dublaj-… deneme anahtarları (docs/ARCHITECTURE.md)
 
   // Kalıcı ve pasif dinleyici: sayfa yüklenirken (YouTube kendi fetch/XHR referanslarını saklamadan
   // önce) kurulur; oynatıcının indirdiği her altyazı yanıtını video+dil anahtarıyla saklar.
@@ -76,8 +77,8 @@
     const en = tracks.filter((t) => /^en\b/i.test(t.languageCode || ''));
     const name = (t) => t.name?.simpleText || t.name?.runs?.map((r) => r.text).join('') || '';
     const broadcast = (t) => /\b(DTV)?CC\d\b/i.test(name(t));
-    if (location.hash.includes('dublaj-live')) return null; // test: altyazısız (canlı) modu zorla
-    if (location.hash.includes('dublaj-asr')) return en.find((t) => t.kind === 'asr') || null; // test: otomatik altyazıyı zorla
+    if (DENEME && location.hash.includes('dublaj-live')) return null; // test: altyazısız (canlı) modu zorla
+    if (DENEME && location.hash.includes('dublaj-asr')) return en.find((t) => t.kind === 'asr') || null; // test: otomatik altyazıyı zorla
     return en.find((t) => t.kind !== 'asr' && !broadcast(t)) || en.find((t) => t.kind === 'asr') || en.find((t) => t.kind !== 'asr') || null;
   }
 
@@ -162,11 +163,12 @@
     const track = pickTrack(tracks);
     const sig = langSignals(resp, tracks);
     const channel = channelOf(resp);
+    const title = resp?.videoDetails?.title || '';
     const live = resp?.videoDetails?.isLive ? { dvr: !!resp.videoDetails.isLiveDvrEnabled } : null;
-    if (!track) return { videoId, sig, channel, live, ok: false, reason: tracks.length ? 'no-english-track' : 'no-captions', languages: tracks.map((t) => t.languageCode) };
+    if (!track) return { videoId, sig, channel, live, title, ok: false, reason: tracks.length ? 'no-english-track' : 'no-captions', languages: tracks.map((t) => t.languageCode) };
     const json = cached(videoId, track) || (await direct(track)) || (await viaPlayer(track, videoId));
-    if (!json) return { videoId, sig, channel, live, ok: false, reason: 'fetch-failed', kind: track.kind };
-    return { videoId, sig, channel, live, ok: true, lang: track.languageCode, kind: track.kind === 'asr' ? 'asr' : 'manual', events: json.events, title: resp?.videoDetails?.title || '' };
+    if (!json) return { videoId, sig, channel, live, title, ok: false, reason: 'fetch-failed', kind: track.kind };
+    return { videoId, sig, channel, live, title, ok: true, lang: track.languageCode, kind: track.kind === 'asr' ? 'asr' : 'manual', events: json.events };
   }
 
   // Oynatıcının ses ayarı (kaydırıcı 0–100 ve sessiz): Türkçe ses de kullanıcının ses ayarını izlesin. Oynatıcı

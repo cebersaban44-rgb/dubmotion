@@ -2,8 +2,52 @@
 
 Changes people notice in Dubmotion. Türkçe: [CHANGELOG.tr.md](CHANGELOG.tr.md).
 
-The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). A version appears on GitHub first and in the Chrome Web Store with the same number once Google has reviewed it, usually within a few days. Test versions ("-beta") are only on GitHub.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Google reviews every version before the Chrome Web Store offers it, usually within a few days, so the newest one here may not have reached you yet. **Settings › Help** shows which one you have.
 
-## [Unreleased]
+## [1.0.1] - Unreleased
 
-First public version: to be written before the 1.0.0 tag.
+### Fixed
+
+- A new video no longer starts with words from the video before it, or from an ad.
+- Pressing the button right after Chrome has started no longer ends in "Turkish couldn't start" now and then.
+- If you press the button while the video is paused, you now see that Turkish is being prepared. Press play and the video starts when it is ready. Press play once more if you don't want to wait.
+- Muting the tab in Chrome now silences the Turkish voice too, and reloading or leaving the page stops it.
+- If the Turkish voice breaks in the middle of a video, Dubmotion repairs it once by itself. If that doesn't work, it says so and shows a **Restart** button. Before, the button could say "on" while nothing was heard.
+- The hint on the button shows the shortcut you really have, or none if you have none.
+- Turning the cloud services off, or deleting a key, now works at once, also in the middle of a video: nothing more is sent, and your computer does the rest.
+- A translation service now gets the title of the video and nothing else about the page. Before, the words of a YouTube search could go along with it.
+
+### Changed
+
+- Dubmotion uses much less memory.
+- The Turkish voice should now also work on older graphics cards, such as the GTX 900 and 1000 series, which only got subtitles before. We haven't been able to try it on such a card yet. If you have one, tell us [how it went](https://github.com/cebersaban44-rgb/dubmotion/discussions).
+- Setup now asks who should translate: **Hybrid**, first a free cloud service and then your computer, or only your computer. You see all four services, what each one does, how much of it is free and how it did in our own test. The same is in the settings, where "Better translation" is now called "Cloud services".
+- The technical log that you can add to a problem report no longer contains playlists, searches or the channels you chose. If you delete the log while a video is being dubbed, it stays deleted.
+
+### Added
+
+- After an update, the popup and the settings show once what is new.
+- You can report a problem by e-mail too. The message opens in your own app, and nothing is sent until you send it.
+- When you remove Dubmotion, Chrome opens a page where you can say what went wrong, if you like. Its address contains only the version number.
+- Dubmotion now has a [website](https://cebersaban44-rgb.github.io/dubmotion/en/).
+
+### Security
+
+- The extension can now connect only to the four services you can add. Chrome blocks every other address.
+- The extension takes only the parts it expects from what YouTube's page sends it.
+
+## [1.0.0] - 2026-12-30
+
+The first version in the Chrome Web Store.
+
+- **Dubbing while you watch.** Press "Türkçe" in the player, or Alt+T, and after a short wait an English video speaks Turkish. The voice is made on your own computer, without an account and without a daily limit.
+- **In time with the picture.** Each sentence is heard where the speaker says it. If the Turkish is longer, the video slows down for a moment, by 15% at most.
+- **Different voices** for the people in a video, or one voice that you choose for all of them.
+- **The original sound** gets quieter while Turkish is heard. You choose how much, in the player.
+- **Turkish subtitles** with the voice or in place of it. Choose their size and drag them where you like. If the graphics card isn't enough for the voice, you get the subtitles.
+- **Shorts and live streams.** You watch a live stream about 30 seconds behind.
+- **Starting by itself,** if you want it: on the channels you choose, or on every video.
+- **A short notice when a video isn't dubbed:** it is already in Turkish, it is music, or we can't translate its language yet. If the video has a Turkish track of its own, you are offered that first.
+- **Cloud services, only if you want them.** Connect Groq, DeepL, Gemini or Cloudflare with your own key. The keys are stored encrypted on your computer.
+- **Other languages, as an experiment.** Russian and Ukrainian work on your computer. Spanish, German, French, Italian, Portuguese and Polish need a service that listens.
+- The player, the settings and the setup are in Turkish and English.

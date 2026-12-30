@@ -32,9 +32,6 @@ async function doInit() {
   const list = await (await fetch('/paketler.json')).json();
   cache = await caches.open(CACHE);
   L = list;
-  // Bazı eski ekran kartları (GTX 9xx/10xx, RX 400/500…) küçük ses dosyasını (16 bit) çalıştıramaz: onlarda zorunlu olan büyük dosyadır.
-  const gpu = await navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' }).catch(() => null);
-  if (gpu && !gpu.features.has('shader-f16')) for (const p of L.packs) if (/^ses/.test(p.id)) p.required = p.id === 'ses-buyuk';
   for (const p of L.packs) {
     let got = 0;
     let all = true;
@@ -87,7 +84,8 @@ async function getFile(f, pk) {
         buf = new Uint8Array(b - a + 1);
         let n = 0;
         for (const rd = r.body.getReader(); ; ) {
-          const { done, value } = await rd.read();
+          const stuck = setTimeout(() => ctl.abort(), 45000); // sunucu yanıt vermeyi kestiyse beklenmez, aynı parça yeniden istenir
+          const { done, value } = await rd.read().finally(() => clearTimeout(stuck));
           if (done) break;
           if (n + value.length > buf.length) throw new Error('fazla bayt');
           buf.set(value, n);

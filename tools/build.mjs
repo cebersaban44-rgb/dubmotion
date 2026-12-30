@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { LOCAL_BASE, MODEL_BASE, REPOSITORY, modelBaseProblem } from './config.mjs';
-import { cleanPackage, inspectPackage, walk } from './package.mjs';
+import { allowModels, cleanPackage, inspectPackage, walk } from './package.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const args = process.argv.slice(2);
@@ -37,8 +37,9 @@ const { version } = json(at('package.json'));
 const { build } = await import('vite');
 await build({ configFile: at('vite.config.js'), logLevel: 'warn', build: { outDir: OUT } });
 
-// ONNX Runtime. Two builds of it are used, each in one form: the one the voice and the speech detector load, and
-// the one that comes with Transformers.js. The bundler's own copies of the .wasm files are never loaded.
+// ONNX Runtime, in the three forms that are loaded: for the graphics card (.jsep, the voice), for the processor alone
+// (the speech detector and the speaker model; with .jsep these two took far more memory), and the one that comes with
+// Transformers.js (Whisper). The bundler's own copies of the .wasm files are never loaded.
 for (const f of fs.readdirSync(out('assets'))) if (f.endsWith('.wasm')) fs.rmSync(out('assets', f));
 const require = createRequire(import.meta.url);
 const packageDir = (from, name) => {
@@ -53,8 +54,8 @@ const transformers = packageDir(require, '@huggingface/transformers');
 const inTransformers = createRequire(path.join(transformers, 'package.json'));
 const ort = packageDir(require, 'onnxruntime-web');
 const ortInTransformers = packageDir(inTransformers, 'onnxruntime-web');
-for (const [dir, to, form] of [[ort, 'rt/ort', 'jsep'], [ortInTransformers, 'rt/ort-tf', 'asyncify']])
-  for (const ext of ['mjs', 'wasm']) copy(path.join(dir, 'dist', `ort-wasm-simd-threaded.${form}.${ext}`), out(to, `ort-wasm-simd-threaded.${form}.${ext}`));
+for (const [dir, to, form] of [[ort, 'rt/ort', '.jsep'], [ort, 'rt/ort', ''], [ortInTransformers, 'rt/ort-tf', '.asyncify']])
+  for (const ext of ['mjs', 'wasm']) copy(path.join(dir, 'dist', `ort-wasm-simd-threaded${form}.${ext}`), out(to, `ort-wasm-simd-threaded${form}.${ext}`));
 for (const f of ['tinyasr.wasm', 'tinyasr-relaxed.wasm']) copy(at('vendor/tinyasr', f), out('models/tinyasr', f));
 
 // Chrome's toolbar takes no SVG.
@@ -62,8 +63,8 @@ const { default: sharp } = await import('sharp');
 fs.mkdirSync(out('icons'), { recursive: true });
 for (const n of ['simge', 'simge-acik']) for (const k of [16, 32, 48, 128]) await sharp(out('ui', `${n}.svg`), { density: 384 }).resize(k, k).png().toFile(out('icons', `${n}-${k}.png`));
 
-// The manifest: version from package.json; a local build says what it is.
-const manifest = json(out('manifest.json'));
+// The manifest: version from package.json, and where the models come from; a local build says what it is.
+const manifest = allowModels(json(out('manifest.json')), base);
 manifest.version = version.split('-')[0];
 if (version.includes('-')) manifest.version_name = version;
 if (local) {

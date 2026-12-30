@@ -18,12 +18,15 @@ const S = 'models/Supertone/supertonic-3';
 const O = 'models/onnx-community';
 const NETS = ['duration_predictor', 'text_encoder', 'vector_estimator', 'vocoder'];
 const VOICES = ['M1', 'M2', 'M3', 'M4', 'M5', 'F1', 'F2', 'F3', 'F4', 'F5'];
-const voice = (dir) => [...NETS.map((n) => `${S}/${dir}/${n}.onnx`), `${S}/onnx/tts.json`, `${S}/onnx/unicode_indexer.json`, ...VOICES.map((v) => `${S}/voice_styles/${v}.json`), `${S}/LICENSE`];
+// The weights are in files of their own (.data): the browser then puts them straight on the graphics card. Inside the .onnx file
+// they are first copied to memory that is never given back (about 270 MB)
+// (tools/split-voice-weights.py). Graphics cards that cannot calculate with 16-bit numbers get the small 32-bit graphs in onnx_buyut, and
+// a map (.harita.json) by which the browser widens the same 16-bit weights while it reads them (tools/make-voice-maps.py).
+const VOICE = [...NETS.flatMap((n) => [`${S}/onnx_fp16d/${n}.onnx`, `${S}/onnx_fp16d/${n}.data`]), ...NETS.flatMap((n) => [`${S}/onnx_buyut/${n}.onnx`, `${S}/onnx_buyut/${n}.harita.json`]), `${S}/onnx/tts.json`, `${S}/onnx/unicode_indexer.json`, ...VOICES.map((v) => `${S}/voice_styles/${v}.json`), `${S}/LICENSE`];
 const NOTICE = 'models/NOTICE.txt'; // licenses and our changes: comes with every pack, whichever is downloaded
 
 export const PACKS = [
-  { id: 'ses', required: true, files: voice('onnx_fp16') }, // the Turkish voice
-  { id: 'ses-buyuk', required: false, files: voice('onnx') }, // the same in 32 bits, for graphics cards without shader-f16
+  { id: 'ses', required: true, files: VOICE }, // the Turkish voice
   { id: 'yardimci', required: true, files: [`${O}/silero-vad/onnx/model.onnx`, ...['config.json', 'preprocessor_config.json', 'onnx/model_quantized.onnx'].map((f) => `${O}/wespeaker-voxceleb-resnet34-LM/${f}`), 'models/lexicon/en-tr-okunus.json', 'models/lexicon/CMUDICT-LICENSE.txt'] },
   { id: 'dinleme-en', required: true, files: ['en-ru-uk.tzf.gz', 'silero_vad.onnx.gz', 'tinylid.bin.gz', 'LICENSE', 'KAYNAK.txt'].map((f) => `models/tinyasr/${f}`) },
   { id: 'whisper-en', required: false, files: ['config.json', 'generation_config.json', 'preprocessor_config.json', 'tokenizer.json', 'tokenizer_config.json', 'special_tokens_map.json', 'added_tokens.json', 'vocab.json', 'merges.txt', 'normalizer.json', 'onnx/encoder_model_fp16.onnx', 'onnx/decoder_model_merged_q4f16.onnx'].map((f) => `${O}/whisper-small.en_timestamped/${f}`) },

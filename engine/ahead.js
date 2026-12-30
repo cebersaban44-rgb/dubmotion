@@ -1,13 +1,13 @@
 // Önden ses hattı ("ahead"): YouTube oynatıcısının 30–40 sn önden indirdiği ses kümeleri (webm/opus)
 // çözülür, konuşma oynatılmadan ÖNCE tanınır ve cümle birimlerine dönüştürülür. Birimler altyazı
 // motoruna verilir; Türkçe, cümle konuşmada başladığı anda (sıfır gecikme) çalar.
-import { log, rpc, sleep } from './common.js';
+import { log, rpc, sleep, within } from './common.js';
 import { normWords } from './text-calib.js';
 import { SRC, hasWord } from './src-lang.js';
 
 const SR = 16000;
 const TINY_SHIFT = 0.12; // sn
-const DUR_TOL = 0.75; // sn; oynatıcının süresi ile ses dosyasının süresi arasındaki en büyük olağan fark
+const DUR_TOL = 0.75; // sn; aynı içeriğin ses dosyaları arasındaki en büyük olağan süre farkı
 const LOOP_MAX = 185; // sn; Shorts en çok 3 dk
 
 function b64toU8(s) {
@@ -17,13 +17,22 @@ function b64toU8(s) {
   return u8;
 }
 
-// Akışlar: sid → { init, duration, chunks: [{t0, t1, pcm}] (t0'a göre sıralı) }
+// Akışlar: sid → { init, duration, chunks: [{t0, t1, pcm}] (t0'a göre sıralı) }. Hepsi tek videonundur: sayfa (yt-mse.js) her sesi ait olduğu
+// videoya bağlar ve yalnız istenen videonunkini gönderir. (Eski hata: sekmede birikmiş her ses geliyor, hangisinin doğru
+// olduğu süreden tahmin ediliyordu. Çözme sırası önce eski videonun sesinde olduğundan, yeni video onun sözleriyle başlayabiliyordu.)
 export class AheadAudio {
   constructor() {
     this.streams = new Map();
     this.queue = Promise.resolve();
     this.decodeMs = [];
     this.received = 0;
+    this.vid = null;
+  }
+
+  // Sayfa başka videoya geçti: eldeki ses ve sırada çözülmeyi bekleyen parçalar önceki videonundur.
+  setVideo(id) {
+    this.vid = id || null;
+    this.streams.clear();
   }
 
   onMessage(msg) {
@@ -31,8 +40,13 @@ export class AheadAudio {
   }
 
   async handle(msg) {
+    if (msg.vid) {
+      this.vid ||= msg.vid;
+      if (msg.vid !== this.vid) return; // geçilmiş videonun yolda kalmış sesi
+    }
     let st = this.streams.get(msg.sid);
     if (!st) {
+      while (this.streams.size >= 8) this.streams.delete(this.streams.keys().next().value); // sınırsız akış belleği doldurmasın
       st = { sid: msg.sid, init: null, duration: null, chunks: [] };
       this.streams.set(msg.sid, st);
     }
@@ -40,7 +54,6 @@ export class AheadAudio {
     // Oynatıcı aynı ses kanalını başka içerik için yeniden kullanırsa (süre değişir) eski içeriğin sesi atılır.
     if (msg.duration && st.duration && Math.abs(msg.duration - st.duration) > DUR_TOL) st.chunks = [];
     if (msg.duration) st.duration = msg.duration;
-    st.old = false; // yeni veri geldi: önceki videodan kalma değil
     if (!st.init) return;
     for (const c of msg.clusters) {
       if (st.chunks.some((x) => Math.abs(x.t0 - c.t) < 0.01)) continue;
@@ -53,6 +66,7 @@ export class AheadAudio {
       // tıkıyordu (AudioWorklet yüklenemez hale geliyordu).
       this.decoder = this.decoder || new OfflineAudioContext(1, 1, SR);
       const ab = await this.decoder.decodeAudioData(file.buffer);
+      if (this.streams.get(msg.sid) !== st) return; // çözülürken başka videoya geçildi
       let pcm = ab.getChannelData(0);
       if (ab.numberOfChannels > 1) {
         const r = ab.getChannelData(1);
@@ -68,31 +82,11 @@ export class AheadAudio {
     while (st.chunks.reduce((a, x) => a + x.pcm.length, 0) > SR * 600) st.chunks.shift();
   }
 
-  // t anını kapsayan akış: en uzun süreli olan (reklam akışları kısa); süreleri eşitse (reklamdan sonra
-  // oynatıcı aynı içerik için yeni bir akış açar) en son veri gelen akış.
-  // Hangi akışlar ŞU ANKİ videoya ait olabilir? Süresi videonun süresine uyanlar; süre bilinmiyorsa (açılış reklamı, canlı
-  // yayın) ya da uyan yoksa önceki videodan kalmayanlar. (Hata: hep en uzun akış seçiliyordu; Shorts kaydırınca ya da uzun
-  // videodan kısaya geçince önceki videonun sesi dublajlanıyordu.)
   current() {
-    const all = [...this.streams.values()];
-    if (this.want) {
-      const m = all.filter((s) => s.duration && Math.abs(s.duration - this.want) <= DUR_TOL);
-      if (m.length) return m.some((s) => !s.old) ? m.filter((s) => !s.old) : m;
-    }
-    return all.filter((s) => !s.old);
+    return [...this.streams.values()];
   }
 
-  // Oynatıcının bildirdiği içerik süresi (reklam değilken)
-  setDuration(d) {
-    this.want = d;
-  }
-
-  // Sayfa başka videoya geçti: eldeki akışlar önceki videonundur (sıradaki Shorts'un önceden inen sesi süresinden tanınır).
-  videoChanged() {
-    this.want = null;
-    for (const s of this.streams.values()) s.old = true;
-  }
-
+  // t anını kapsayan akış. Reklamdan sonra oynatıcı aynı içerik için yeni bir akış açar: en son veri gelen seçilir.
   streamAt(t) {
     let best = null;
     for (const st of this.current()) {
@@ -219,8 +213,25 @@ export class AheadTranscriber {
     return c;
   }
 
+  // Tek bir hata tanımayı bitirmez: aynı yer bir kez daha denenir, yine olmazsa 5 sn atlanır; art arda hatada ne yapılacağına oturum karar verir.
+  // (Eskiden ilk hatada döngü sessizce bitiyordu: düğme "açık" yazıyor, Türkçe gelmiyordu.)
   async run() {
-    const W = (this.m.wait = { nowNull: 0, noStream: 0, short: 0, last: null });
+    while (!this.stopped) {
+      try {
+        await this.listen();
+      } catch (e) {
+        if (this.stopped) return;
+        log('tanınamadı', e);
+        this.fails = (this.fails || 0) + 1;
+        if (this.fails === 2 && this.cursor !== null) this.cursor += 5;
+        this.onFail?.(this.fails, e);
+        await sleep(300);
+      }
+    }
+  }
+
+  async listen() {
+    const W = (this.m.wait ||= { nowNull: 0, noStream: 0, short: 0, last: null });
     while (!this.stopped) {
       const now = this.getNow();
       if (now === null) {
@@ -314,6 +325,7 @@ export class AheadTranscriber {
       const c0 = this.cursor;
       const u0 = this.m.units;
       const ok = await this.process(st, this.cursor, win, atEnd && win >= avail - 0.01, avail, eager, fast);
+      this.fails = 0;
       if ((this.m.trace = this.m.trace || []).length < 300)
         this.m.trace.push({ sid: st.sid, sd: st.duration ? +st.duration.toFixed(1) : null, now: +now.toFixed(1), cur: +c0.toFixed(1), win: +win.toFixed(1), avail: +avail.toFixed(1), fast, ok, next: +this.cursor.toFixed(1), ms: Math.round(performance.now() - tw), units: this.m.units - u0 });
       if (!ok) await sleep(300); // konuşma pencereden uzun sürüyor: daha fazla ses bekle
@@ -404,7 +416,7 @@ export class AheadTranscriber {
       const opts = this.asrName && !/\.en_/.test(this.asrName) ? { return_timestamps: 'word', language: 'english', task: 'transcribe' } : { return_timestamps: 'word' };
       // Bulut tanıma: aynı biçimde sonuç döner; zincir boşsa (limit/hata) bu pencere hızlı yerel tanıyıcıyla işlenir.
       const cloud = !!this.asrW?.transcribe;
-      const r = cloud ? await this.asrW.transcribe(seg) : await rpc(this.asrW, 'transcribe', { audio: seg, options: opts }, [seg.buffer]);
+      const r = cloud ? await this.asrW.transcribe(seg) : await within(rpc(this.asrW, 'transcribe', { audio: seg, options: opts }, [seg.buffer]), 90000, 'tanıma');
       if (cloud) {
         if (r) {
           this.m.cloudWins = (this.m.cloudWins || 0) + 1;

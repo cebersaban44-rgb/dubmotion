@@ -31,14 +31,14 @@ You need Chrome and Node.js 24.
 
 ```
 npm ci
-npm run build          # makes dist/extension
+npm run build -- --local   # makes dist/extension-local
 ```
 
-In `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and pick `dist/extension`. The speech packs download the first time, about 250 MB. [How the parts work together](docs/ARCHITECTURE.md) is the best thing to read first. After a change, build again and press the reload arrow on the extension's card.
+In `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and pick `dist/extension-local`. The speech models have no public address yet, so in a build from source setup can't finish and there is no dubbing ([why](docs/MODELS.md)). The pages open, and the tests below need no model. [How the parts work together](docs/ARCHITECTURE.md) is the best thing to read first. After a change, build again and press the reload arrow on the extension's card.
 
 ```
 npm run check          # nothing private in the files, versions agree
-npm test               # rules that need no model: language choice, fillers, seeking, quotas
+npm test               # rules that need no model: language choice, the right video's sound, seeking, services
 ```
 
 | Folder | What is in it |
@@ -49,6 +49,7 @@ npm test               # rules that need no model: language choice, fillers, see
 | `tools/` | Build, checks, release |
 | `tests/` | Tests without a browser |
 | `docs/` | How the parts talk to each other, releases, models |
+| `site/`, `docs/images/` | The website and the drawings of the README. They are made by scripts that are not here yet, so for a change there please open an issue |
 
 ## Pull requests
 
@@ -57,7 +58,7 @@ npm test               # rules that need no model: language choice, fillers, see
 - You are the author. AI tools are fine, but you have read every line, can explain it, and tried it yourself.
 - Never include keys, models, recordings or other people's videos. `npm run check` looks for them.
 - Texts people see are in Turkish and English. If you write only one of them, say so.
-- If people will notice the change, add a line under **Unreleased** in `CHANGELOG.md` and `CHANGELOG.tr.md`.
+- If people will notice the change, add a line under the version marked **Unreleased** in `CHANGELOG.md` and `CHANGELOG.tr.md`.
 
 The maintainer reviews it, may ask for changes, and squash-merges it when CI is green. For a first pull request, GitHub waits for the maintainer to start CI.
 

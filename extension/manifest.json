@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "__MSG_ad__",
   "default_locale": "tr",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "__MSG_ozet__",
   "permissions": [
     "offscreen",
@@ -30,7 +30,7 @@
     }
   },
   "content_security_policy": {
-    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'; connect-src 'self' https://api.groq.com https://api-free.deepl.com https://generativelanguage.googleapis.com https://api.cloudflare.com"
   },
   "content_scripts": [
     {

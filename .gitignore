@@ -29,6 +29,8 @@ node_modules/
 *.mp4
 *.webm
 *.opus
+# The website's own examples of the Turkish voice
+!/site/ses/*.mp3
 .chrome-profile*/
 
 # Packages

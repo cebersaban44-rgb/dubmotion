@@ -1,6 +1,6 @@
 // Silero VAD (v5, onnx-community/silero-vad, MIT) ile 16 kHz sesi konuşma parçalarına böler.
 import './yerel.js';
-import * as ort from 'onnxruntime-web';
+import * as ort from 'onnxruntime-web/wasm'; // yalnız işlemci: ekran kartlı büyük çalıştırıcı (jsep) burada boşuna derleniyordu
 
 const WIN = 512; // 32 ms
 const CTX = 64; // Silero v5 her pencerenin önüne önceki 64 örneği ekler

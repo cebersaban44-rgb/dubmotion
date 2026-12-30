@@ -6,12 +6,12 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { LICENSES, checkFolder, checkList } from './check-models.mjs';
-import { checkText } from './check-public.mjs';
-import { changelogSection, versionProblems } from './check-version.mjs';
+import { CONTACT, checkMail, checkText } from './check-public.mjs';
+import { changelogSection, hasDate, versionProblems, withDate } from './check-version.mjs';
 import { signedJwt, submit } from './chrome-store.mjs';
-import { modelBaseProblem, modelHosts } from './config.mjs';
+import { modelBaseProblem, modelHosts, modelSources } from './config.mjs';
 import { PACKS, makeRelease, pieceName } from './models.mjs';
-import { cleanText, inspectText } from './package.mjs';
+import { CONNECT, allowModels, cleanText, connectSources, inspectText } from './package.mjs';
 
 const rules = (file, text) => checkText(file, text).map((x) => x.split(': ')[1]);
 // Put together here, so this file does not trip the check itself.
@@ -24,6 +24,16 @@ test('private things are found, and the message does not repeat them', () => {
   assert.deepEqual(rules('tools/a.py', `D = r'${home}'`), ['path of a personal computer']);
   assert.deepEqual(rules('tools/a.mjs', "'--disable-blink-features=Automation" + "Controlled'"), ['hides that the browser is automated']);
   assert.deepEqual(rules('results/s.json', '"gro' + 'q": "0123456789abcdef0123"'), ['API key']);
+});
+test('only our contact address may be published, and only where people look for it', () => {
+  for (const f of ['extension/ui/api.js', 'PRIVACY.md', 'PRIVACY.tr.md', 'SUPPORT.md', 'SUPPORT.tr.md', 'SECURITY.md', 'site/kaldirildi.js', 'site/gizlilik/index.html', 'site/en/privacy/index.html']) assert.deepEqual(checkMail(f, `x ${CONTACT}.`), [], f);
+  assert.deepEqual(checkMail('site/index.html', CONTACT), ['site/index.html:1: e-mail address']);
+  assert.deepEqual(checkMail('engine/common.js', `// a\n// ${CONTACT}`), ['engine/common.js:2: e-mail address']);
+  const other = 'someone' + '@' + 'mail.test';
+  assert.deepEqual(checkMail('PRIVACY.md', `${CONTACT}, ${other}`), ['PRIVACY.md:1: e-mail address']);
+  assert.deepEqual(checkMail('PRIVACY.md', 'x' + CONTACT), ['PRIVACY.md:1: e-mail address']);
+  assert.deepEqual(checkMail('extension/ui/api.js', "'ornek@example.com'; '@huggingface/transformers@4.3.2'"), []);
+  assert.deepEqual(checkMail('licenses/x.txt', other), []);
 });
 test('a local server is fine for tools and not in the extension', () => {
   assert.deepEqual(rules('tools/dev.mjs', 'http://localhost:5173'), []);
@@ -50,6 +60,14 @@ test('release notes come from the changelog', () => {
   assert.equal(changelogSection(log, '9.9.9'), null);
 });
 
+test('the day of a release goes into the heading that has none, and only there', () => {
+  const log = '# C\r\n\r\n## [1.1.0] - Yayınlanmadı\r\n\r\n- Unreleased\r\n\r\n## [1.0.0] - 2027-01-01\r\n';
+  const done = withDate(log, '1.1.0', '2027-02-01');
+  assert.equal(done, log.replace('Yayınlanmadı', '2027-02-01'));
+  assert.ok(!hasDate(log, '1.1.0') && hasDate(done, '1.1.0') && hasDate(log, '1.0.0'));
+  assert.equal(withDate(done, '1.1.0', '2027-02-02'), null);
+  assert.equal(withDate(log, '1.2.0', '2027-02-02'), null);
+});
 test('the sign-in token can be checked with the public key', () => {
   const { privateKey, publicKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
   const jwt = signedJwt({ client_email: 'a@b', private_key_id: 'k', private_key: privateKey.export({ type: 'pkcs8', format: 'pem' }) }, 1000);
@@ -134,6 +152,18 @@ test('model addresses name one fixed version', () => {
   for (const bad of ['https://huggingface.co/o/r/resolve/main/', 'https://github.com/o/r/releases/latest/download/', 'http://localhost:5173/']) assert.match(modelBaseProblem(bad), /not a fixed version/);
   assert.equal(modelHosts('https://github.com/o/r/releases/download/models-v1/').length, 2);
   assert.deepEqual(modelHosts(`https://huggingface.co/o/r/resolve/${'a'.repeat(40)}/`), []);
+});
+test('the extension may reach the four services and the address of its models, and nothing else', () => {
+  const manifest = () => JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '..', 'extension', 'manifest.json'), 'utf8'));
+  const after = (base) => connectSources(allowModels(manifest(), base).content_security_policy.extension_pages);
+  assert.deepEqual(connectSources(manifest().content_security_policy.extension_pages), CONNECT);
+  assert.deepEqual(after('http://localhost:5173/'), [...CONNECT, 'http://localhost:5173']);
+  assert.deepEqual(after('https://github.com/o/r/releases/download/models-v1/'), [...CONNECT, 'https://github.com', 'https://release-assets.githubusercontent.com']);
+  assert.deepEqual(after(`https://huggingface.co/o/r/resolve/${'a'.repeat(40)}/`), [...CONNECT, 'https://huggingface.co', 'https://*.hf.co']);
+  assert.deepEqual(modelSources('NOT-SET'), []);
+  const p = allowModels({ content_security_policy: { extension_pages: "connect-src 'self'; object-src 'self'" } }, 'http://localhost:1/').content_security_policy.extension_pages;
+  assert.equal(p, "connect-src 'self' http://localhost:1; object-src 'self'");
+  assert.throws(() => allowModels({ content_security_policy: { extension_pages: "object-src 'self'" } }, 'http://localhost:1/'), /no connect-src/);
 });
 test('library lines that look like remote code are taken out, and a changed library stops the build', () => {
   const library = 'x = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ONNX_ENV.versions.web}/dist/`;\nremoteHost: "https://huggingface.co/"\nconst blob = new Blob([code], { type: "text/javascript" });\n  return URL.createObjectURL(blob);';

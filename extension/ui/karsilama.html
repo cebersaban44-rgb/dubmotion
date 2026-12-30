@@ -34,8 +34,65 @@
   .sonra > div { flex: 1 1 240px; }
   .sonra small { display: block; font-size: 14px; line-height: 20px; color: var(--ikinci); }
   .iyilestir { margin-top: 12px; margin-left: -8px; font-weight: 500 !important; }
+  .yapay { margin-top: 12px; font-size: 14px; line-height: 20px; color: var(--ikinci); }
 
-  /* İkinci ekran: ürün konuşur */
+  /* Çeviriyi kim yapsın? İki yol yan yana, süren indirme altta tek satır */
+  #kok.asama { align-self: start; display: flex; flex-direction: column; align-items: stretch; gap: 24px; }
+  .asama-bas { max-width: 760px; }
+  .asama-bas h1 { font-size: 36px; }
+  .asama-bas .giris { margin-top: 10px; font-size: 17px; line-height: 26px; }
+  .asama-bas .giris + .giris { margin-top: 4px; }
+  .atla { color: var(--yazi); font-weight: 600; text-underline-offset: 4px; }
+  .panel { padding: 28px; border-radius: 16px; background: var(--yuzey); box-shadow: 0 0 0 1px var(--cizgi); }
+  .panel h2 { font-size: 22px; font-weight: 600; line-height: 28px; text-wrap: balance; }
+  .panel h2 small { font-size: 15px; font-weight: 400; color: var(--ikinci); }
+  .panel p { text-wrap: pretty; }
+  .panel .not { font-size: 14px; line-height: 20px; color: var(--ikinci); }
+
+  /* Başlık, işin izlediği yol, satırlar, düğme ve not iki kartta aynı hizada durur */
+  .yollar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto 1fr auto auto; column-gap: 20px; }
+  .yol { display: grid; grid-row: span 5; grid-template-rows: subgrid; }
+  .akis, .akis span { display: flex; align-items: center; gap: 4px 10px; }
+  .akis { flex-wrap: wrap; margin-top: 12px; font-size: 17px; font-weight: 500; line-height: 24px; }
+  .akis > .ikon { color: var(--ikinci); }
+  .yol dl { margin: 16px 0 20px; font-size: 15px; line-height: 22px; }
+  .yol dl > div { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 16px; padding: 12px 0; border-top: 1px solid var(--cizgi); }
+  .yol dt { color: var(--ikinci); }
+  .yol dd { margin: 0; text-wrap: pretty; }
+  .yol .not { margin-top: 12px; }
+
+  /* Servis seçimi: solda dördü birden, sağda seçilenin adımları ve kutusu */
+  .ekleme { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
+  .ekleme .panel { display: flex; flex-direction: column; gap: 14px; }
+  .ekleme .panel h2 + .not { margin-top: -8px; }
+  .servisler { display: grid; gap: 10px; margin-bottom: 10px; }
+  .servis-sec { position: relative; padding: 14px 16px 16px; border-radius: 12px; background: var(--yuzey); box-shadow: inset 0 0 0 1px var(--cizgi); }
+  .servis-sec:has(input:checked) { box-shadow: inset 0 0 0 2px var(--murekkep); }
+  .servis-sec:has(input:focus-visible) { outline: 2px solid var(--murekkep); outline-offset: 2px; }
+  .servis-sec input:focus-visible { outline: none; }
+  .servis-sec label { display: flex; align-items: center; gap: 12px; font-size: 17px; line-height: 24px; cursor: pointer; }
+  .servis-sec label::after { content: ""; position: absolute; inset: 0; border-radius: 12px; }
+  .servis-sec small { font-size: 14px; color: var(--ikinci); }
+  .servis-sec .ozet { display: grid; gap: 8px; padding: 2px 0 0 32px; font-size: 14px; line-height: 20px; }
+  .servis-sec.yetmez { background: transparent; }
+  .servis-sec.yetmez label { color: var(--ikinci); cursor: default; }
+  .bagli-bas { display: flex; align-items: flex-start; gap: 10px; }
+  .yedek { margin-top: 6px; padding-top: 20px; border-top: 1px solid var(--cizgi); }
+  .yedek h3 { font-size: 16px; font-weight: 600; line-height: 22px; }
+  .yedek p { margin-top: 2px; font-size: 15px; line-height: 22px; color: var(--ikinci); }
+  .yedek .dugme { margin-top: 14px; }
+  .cikis { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+  .cikis:empty { display: none; }
+  .cikis .not { font-size: 14px; line-height: 20px; color: var(--ikinci); }
+
+  .kalite { padding-bottom: 8px; }
+  .kalite h2 + .aciklama { margin-top: 4px; }
+
+  .serit { padding: 14px 20px 16px; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--cizgi); }
+  .serit-ic { display: flex; align-items: center; gap: 14px; min-height: 44px; }
+  .serit .cubuk { margin-top: 10px; }
+
+  /* Son ekran: ürün konuşur */
   .konusan { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 32px; min-height: 380px; padding: 40px 32px; border-radius: 16px; background: #171B1D; color: #FFFFFF; text-align: center; }
   .konusan .yuz { box-shadow: none; background: none; }
   .konusan p { font-size: 20px; font-weight: 500; line-height: 30px; text-wrap: balance; }
@@ -45,6 +102,14 @@
     main { align-items: start; padding-top: 16px; }
     #kok { grid-template-columns: minmax(0, 560px); gap: 32px; justify-content: center; }
     h1 { font-size: 40px; }
+    .asama-bas h1 { font-size: 32px; }
+    #kok.asama { gap: 20px; max-width: 560px; }
+    .yollar, .ekleme { grid-template-columns: minmax(0, 1fr); }
+    .yollar { grid-template-rows: none; }
+    .yol + .yol { margin-top: 14px; }
+    .ekleme { gap: 10px; }
+    .sol, .servisler { display: contents; }
+    .sol > .katla { order: 99; }
     .konusan { order: -1; min-height: 240px; gap: 20px; padding: 28px 24px; }
     .konusan .yuz { width: 120px !important; height: 120px !important; }
     .konusan .u { width: 88px; height: 88px; }
@@ -54,7 +119,19 @@
     h1 { font-size: 34px; }
     .giris { font-size: 17px; line-height: 26px; }
     .kart { padding: 24px 20px; }
+    .asama-bas h1 { font-size: 28px; }
+    .panel { padding: 20px; }
+    .yol dl { margin: 12px 0 16px; }
+    .yol dl > div { grid-template-columns: 88px minmax(0, 1fr); gap: 12px; padding: 10px 0; }
+    .servis-sec .ozet { padding-left: 0; }
+    .serit { padding: 12px 16px 14px; }
+    .cikis .dugme.ikincil { width: 100%; }
     .eylemler .dugme { width: 100%; }
+  }
+  /* Sayfa ekrandan uzunsa indirmenin durumu altta görünür kalır; çevresindeki halka, altından kayan yazıyı örter. Klavyeyle gelinen öğe arkasında kalmaz. */
+  @media (min-height: 700px) {
+    html:has(.serit) { scroll-padding-bottom: 130px; }
+    .serit { position: sticky; bottom: 12px; z-index: 1; background: var(--zemin); box-shadow: inset 0 0 0 1px var(--cizgi), 0 0 0 12px var(--zemin); }
   }
 </style>
 </head>

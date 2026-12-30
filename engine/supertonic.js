@@ -2,6 +2,7 @@
 // Python SDK'sının (pip supertonic, core.py) işleyişi: metin → unicode dizinleri → süre tahmini → metin kodlayıcı →
 // akış eşleştirme (vector_estimator, adım sayısı kadar) → vocoder. Metin harf düzeyinde (fonem katmanı yok).
 // ort: onnxruntime-web ya da onnxruntime-node. Ses stilleri: voice_styles/<ad>.json ({style_ttl, style_dp}: {dims, data}).
+import { buyut } from './f16-buyut.js';
 const SYMBOLS = { '\u2013': '-', '\u2011': '-', '\u2014': '-', '\u00af': ' ', _: ' ', '\u201c': '"', '\u201d': '"', '\u2018': "'", '\u2019': "'", '\u00b4': "'", '`': "'", '[': ' ', ']': ' ', '|': ' ', '/': ' ', '#': ' ', '→': ' ', '←': ' ' };
 const EMOJI = /[\u{1f600}-\u{1f64f}\u{1f300}-\u{1f5ff}\u{1f680}-\u{1f6ff}\u{1f700}-\u{1f77f}\u{1f780}-\u{1f7ff}\u{1f800}-\u{1f8ff}\u{1f900}-\u{1f9ff}\u{1fa00}-\u{1fa6f}\u{1fa70}-\u{1faff}\u{2600}-\u{26ff}\u{2700}-\u{27bf}\u{1f1e6}-\u{1f1ff}]+/gu;
 export function preprocess(text, lang = 'tr') {
@@ -13,22 +14,38 @@ export function preprocess(text, lang = 'tr') {
   if (!/[.!?;:,'"')\]}…。」』】〉》›»]$/.test(t)) t += '.';
   return `<${lang}>${t}</${lang}>`;
 }
-export async function loadSupertonic(ort, { base, providers = ['wasm'], voices = ['M1', 'F1'], files = {} }) {
+export async function loadSupertonic(ort, { base, providers = ['wasm'], voices = ['M1', 'F1'], files = {}, split = false, dir16 = null }) {
   const get = async (f) => {
     const r = await fetch(`${base}/${f}`);
     if (!r.ok) throw new Error(`${f} HTTP ${r.status}`);
     return new Uint8Array(await r.arrayBuffer());
   };
+  // dir16 verilirse graf 32 bitliktir ama ağırlıklar paketteki 16 bitlik dosyadan, akarken açılarak okunur (f16-buyut.js).
+  const getData = async (f) => {
+    if (!dir16) return get(f.replace(/\.onnx$/, '.data'));
+    const h = await fetch(`${base}/${f.replace(/\.onnx$/, '.harita.json')}`);
+    const r = await fetch(`${base}/${dir16}/${f.split('/').pop().replace(/\.onnx$/, '.data')}`);
+    if (!h.ok || !r.ok) throw new Error(`${f} haritası ya da 16 bitlik verisi yok (HTTP ${h.status}/${r.status})`);
+    return buyut(r.body, await h.json());
+  };
   const t0 = performance.now();
   const cfg = await (await fetch(`${base}/onnx/tts.json`)).json();
   const indexer = await (await fetch(`${base}/onnx/unicode_indexer.json`)).json();
   const F = { dp: 'onnx/duration_predictor.onnx', te: 'onnx/text_encoder.onnx', ve: 'onnx/vector_estimator.onnx', voc: 'onnx/vocoder.onnx', ...files };
-  const bufs = {};
-  for (const [k, f] of Object.entries(F)) bufs[k] = await get(f);
-  const tFetch = performance.now();
   const opts = { executionProviders: providers, graphOptimizationLevel: 'all' };
   const S = {};
-  for (const k of Object.keys(F)) S[k] = await ort.InferenceSession.create(bufs[k], opts);
+  let bytes = 0;
+  let fetchMs = 0;
+  // Dosyalar tek tek alınır, kurulur ve bırakılır. Ağırlıklar ayrı dosyadaysa (split) çalıştırıcı onları doğrudan ekran kartına yükler;
+  // dosyanın içindeyken önce WebAssembly belleğine kopyalanıyordu ve o bellek bir daha küçülmüyor (docs/MODELS.md).
+  for (const [k, f] of Object.entries(F)) {
+    const t = performance.now();
+    const model = await get(f);
+    const data = split ? await getData(f) : null;
+    fetchMs += performance.now() - t;
+    bytes += model.length + (data?.length || 0);
+    S[k] = await ort.InferenceSession.create(model, data ? { ...opts, externalData: [{ path: f.split('/').pop().replace(/\.onnx$/, '.data'), data }] } : opts);
+  }
   const styles = {};
   for (const v of voices) {
     const j = await (await fetch(`${base}/voice_styles/${v}.json`)).json();
@@ -38,8 +55,8 @@ export async function loadSupertonic(ort, { base, providers = ['wasm'], voices =
   return {
     ort, cfg, indexer, S, styles,
     sr: cfg.ae.sample_rate, chunk: cfg.ae.base_chunk_size * cfg.ttl.chunk_compress_factor, ldim: cfg.ttl.latent_dim * cfg.ttl.chunk_compress_factor,
-    bytes: Object.values(bufs).reduce((s, b) => s + b.length, 0),
-    loadMs: { fetch: tFetch - t0, init: performance.now() - tFetch },
+    bytes,
+    loadMs: { fetch: fetchMs, init: performance.now() - t0 - fetchMs },
   };
 }
 function rng(seed) {

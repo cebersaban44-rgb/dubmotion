@@ -11,8 +11,11 @@
   let ignoreRateUntil = 0;
   let holding = false;
   const retries = {};
-  const hashForce = () => (location.hash.match(/dublaj-(trigger|clock|ahead|live)/) || [])[1] || null;
-  let userPausedDuringHold = false;
+  // Adresteki #dublaj-… deneme anahtarları kapalıdır; denemek için kendi kopyanda true yap (docs/ARCHITECTURE.md).
+  const DENEME = false;
+  const hash = () => (DENEME ? location.hash : '');
+  const hashForce = () => (hash().match(/dublaj-(trigger|clock|ahead|live)/) || [])[1] || null;
+  let resume = true; // hazırlık bitince video oynasın mı (duruyorken basıldıysa: ancak kullanıcı oynat derse)
 
   const now = () => performance.timeOrigin + performance.now();
   // Etkin oynatıcı: Shorts sayfasında #shorts-player (orada #movie_player'ın videosu boş); diğerlerinde
@@ -65,7 +68,7 @@
   const blank = (m) => ' '.repeat(m.length);
   const blankTags = (s) =>
     s
-      .replace(/\[[^\]]*\]/g, blank)
+      .replace(/\[[^\[\]]*\]/g, blank)
       .replace(/[♪♫][^♪♫]*(?:[♪♫]|$)/g, blank)
       .replace(/\*[^*]{1,60}\*/g, blank)
       .replace(/\(([^)]{0,60})\)/g, (m, inner) => (tagParen(inner) ? blank(m) : m))
@@ -298,6 +301,7 @@
     });
   const langBanner = (m) => m && globalThis.DM?.onLang?.(m); // çizim: yt-ui.js
 
+  const titleOf = (r) => String(r.title || '').slice(0, 300); // servise giden "video adı" yalnız budur
   function requestCaptions() {
     const id = idNow();
     videoId = id;
@@ -316,12 +320,12 @@
         liveBacked = id;
         const b = await goBack(30);
         dbg('canlı yayın, geri sarma', r.live.dvr, JSON.stringify(b));
-        send({ type: 'live', dvr: r.live.dvr, ...b });
+        send({ type: 'live', dvr: !!r.live.dvr, ok: !!b.ok, behind: Number(b.behind) || 0, room: Number(b.room) || 0 });
         if (!port || idNow() !== id) return;
       }
       dbg('altyazı yanıtı', r.ok, r.reason || r.kind, (r.events || []).length);
       if (!r.ok) {
-        send({ type: 'no-captions', videoId: id, reason: r.reason, languages: r.languages, sig: r.sig, force: hashForce(), flags: location.hash });
+        send({ type: 'no-captions', videoId: id, reason: r.reason, languages: r.languages, sig: r.sig, title: titleOf(r), force: hashForce(), flags: hash() });
         // Altyazı var ama okunamadı (çoğunlukla reklam sırasında): bir süre sonra tekrar dene.
         if (r.reason === 'fetch-failed' && (retries[id] = (retries[id] || 0) + 1) <= 8) setTimeout(() => port && idNow() === id && requestCaptions(), ad() ? 2000 : 5000);
         return;
@@ -333,11 +337,11 @@
         if (!port || idNow() !== id) return;
         r.sig = { ...(r.sig || {}), captions: t && t !== 'en' ? t : 'en' };
         if (r.sig.captions !== 'en') {
-          send({ type: 'no-captions', videoId: id, reason: 'altyazı İngilizce değil: ' + t, sig: r.sig, title: r.title, force: hashForce(), flags: location.hash });
+          send({ type: 'no-captions', videoId: id, reason: 'altyazı İngilizce değil: ' + t, sig: r.sig, title: titleOf(r), force: hashForce(), flags: hash() });
           return;
         }
       }
-      send({ type: 'units', videoId: id, kind: r.kind, style, lang: r.lang, sig: r.sig, title: r.title, units, spans, anchors, force: hashForce(), flags: location.hash });
+      send({ type: 'units', videoId: id, kind: r.kind, style, lang: r.lang, sig: r.sig, title: titleOf(r), units: units.slice(0, 20000), spans, anchors, force: hashForce(), flags: hash() });
     };
     document.addEventListener('dublaj:captions', onResult);
     dbg('altyazı istendi', id);
@@ -499,16 +503,17 @@
   function hold(on) {
     const v = vid();
     if (!v) return;
-    if (on && !holding && !v.paused) {
+    if (on && !holding) {
+      // Video zaten duruyorsa da hazırlık görünür. (Eskiden durmuşken basınca kapsül çıkmıyor, video hazırlık bitmeden oynuyordu.)
       holding = true;
-      userPausedDuringHold = false;
-      v.pause();
+      resume = !v.paused;
+      if (resume) v.pause();
       showOverlay(0);
     } else if (!on && holding) {
       holding = false;
       hideOverlay();
       ourPlayUntil = now() + 1000;
-      if (!userPausedDuringHold) v.play().catch(() => {});
+      if (resume) v.play().catch(() => {});
     }
     clock('hold');
   }
@@ -519,7 +524,12 @@
     if (e.type === 'play' && holding && now() > ourPlayUntil) {
       // Bekletme sırasında oynatma: kullanıcı kendisi bastıysa (sayfada yeni bir kullanıcı etkileşimi var) isteğine
       // uyulur, dublaj kaldığı yerden yetişir; YouTube kendiliğinden oynattıysa video yeniden bekletilir.
-      if (now() - playIntentAt < 1500) {
+      if (!resume) {
+        // Duruyorken "Türkçe"ye basmıştı, şimdi oynattı (düğme, tuş, kulaklık): video Türkçesi hazır olunca başlar. İkinci kez oynatırsa beklenmez.
+        resume = true;
+        playIntentAt = 0;
+        vid()?.pause();
+      } else if (now() - playIntentAt < 1500) {
         holding = false;
         hideOverlay();
         send({ type: 'hold-cancel', why: 'kullanıcı oynattı' });
@@ -566,14 +576,14 @@
       else if (m.type === 'clock?') clock('poll');
       else if (m.type === 'captions?') requestCaptions();
     });
-    port.onDisconnect.addListener(stop);
+    port.onDisconnect.addListener(lost);
     bind();
-    send({ type: 'flags', flags: location.hash });
+    send({ type: 'flags', flags: hash() });
     requestCaptions();
     // Oynatıcının önden indirdiği ses (webm kümeleri) offscreen'e akar.
-    if (!location.hash.includes('noaudio')) {
+    if (!hash().includes('noaudio')) {
       document.addEventListener('dublaj:audio', onAudio);
-      document.dispatchEvent(new CustomEvent('dublaj:audio-start'));
+      audioFor(idNow());
     }
     document.dispatchEvent(new CustomEvent('dublaj:vol-start'));
     clockTimer = setInterval(() => {
@@ -582,8 +592,10 @@
       if (id && id !== videoId) {
         setFactor(1);
         globalThis.DM?.onVideo?.({ channel: null });
+        holding = false; // önceki videonun hazırlığı yeni videoya taşınmaz
         send({ type: 'video-changed', videoId: id });
         requestCaptions();
+        if (!hash().includes('noaudio')) audioFor(id);
       }
       // güvence: ses düzeyi bizim durumumuzdan sapmışsa (olay kaçtıysa) düzelt
       adVolume();
@@ -599,6 +611,7 @@
   DM.videoId = () => idNow();
   DM.forceLang = (lang) => send({ type: 'lang-force', videoId: idNow(), lang });
   DM.skipHold = () => {
+    resume = true;
     send({ type: 'hold-cancel', why: 'düğme' });
     hold(false);
   };
@@ -618,9 +631,14 @@
       setTimeout(() => (document.removeEventListener('dublaj:info', done), res(null)), 190000); // ön reklam boyunca bekleyebilir
     });
 
+  // Sayfadaki ses yakalayıcı (yt-mse.js) yalnız bu videonun sesini gönderir.
+  const audioFor = (id) => document.dispatchEvent(new CustomEvent('dublaj:audio-start', { detail: { videoId: id } }));
   function onAudio(e) {
+    // Olay sayfanın dünyasından gelir: yalnız beklenen alanlar geçer, "type" oradan alınmaz (başka bir mesaj kılığına giremesin).
     try {
-      port?.postMessage({ type: 'audio', ...JSON.parse(e.detail) });
+      const d = JSON.parse(e.detail);
+      if (d.vid !== idNow() || !Array.isArray(d.clusters)) return;
+      port?.postMessage({ type: 'audio', sid: Number(d.sid), vid: d.vid, duration: Number(d.duration) || null, init: d.init || null, initVer: d.initVer, clusters: d.clusters.slice(0, 50).map((c) => ({ t: Number(c.t), b: String(c.b) })) });
     } catch {}
   }
 
@@ -644,6 +662,17 @@
     } catch {}
     port = null;
   }
+
+  // Bağlantıyı karşı taraf kopardı. İstenen duruşlarda (düğme, başka sekmede başlatma, sayfadan ayrılma) bağlantıyı biz bırakırız ve bu olay
+  // gelmez: gelmişse ya motorun belgesi çöktü/kapandı ya da eklenti yenilendi. İkisi ancak biraz sonra, eklentinin kimliğine bakınca ayrılır.
+  function lost(p) {
+    void chrome.runtime?.lastError;
+    if (p !== port) return;
+    stop();
+    setTimeout(() => !port && globalThis.DM?.onLost?.(!chrome.runtime?.id), 500);
+  }
+  // Sayfadan ayrılma, yenileme (geri dönülürse sayfa bellekten açılabilir: Türkçe kapalı, videonun sesi kendi düzeyinde olsun)
+  window.addEventListener('pagehide', () => port && stop());
 
   // Video sayfası: eklentiye haber ver, modelleri önceden yüklesin.
   if (/\/watch|\/shorts\/|\/live\//.test(location.pathname) || location.search.includes('v=')) chrome.runtime.sendMessage({ target: 'sw', type: 'yt-page' }).catch(() => {});

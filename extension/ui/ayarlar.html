@@ -61,8 +61,8 @@
   .servis + .servis { margin-top: 12px; }
   .servis-bas { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
   .servis-bas > div { flex: 1 1 240px; min-width: 0; }
-  .servis h2, .servis h3 { padding: 0; font-size: 18px; font-weight: 600; line-height: 26px; }
-  .servis h2 small, .servis h3 small { font-size: 14px; font-weight: 400; color: var(--ikinci); }
+  .servis h3 { font-size: 18px; font-weight: 600; line-height: 26px; }
+  .servis h3 small { font-size: 14px; font-weight: 400; color: var(--ikinci); }
   .servis-bas p { font-size: 15px; line-height: 22px; color: var(--ikinci); }
   .hak { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; font-size: 15px; line-height: 22px; }
   .hak + .cubuk { margin-top: 8px; }
@@ -71,29 +71,10 @@
   .servis .katla { margin-bottom: -14px; }
   .servis .katla-ic { padding-bottom: 14px; }
   .islemler { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 0 0 -8px; }
-  .bilgi { display: grid; grid-template-columns: auto 1fr; gap: 2px 16px; margin: 0; font-size: 14px; line-height: 20px; }
-  .bilgi dt { color: var(--ikinci); }
-  .bilgi dd { margin: 0; overflow-wrap: anywhere; }
   .uyari { display: flex; gap: 10px; font-size: 15px; line-height: 22px; }
-  .adimlar { display: grid; gap: 10px; counter-reset: adim; font-size: 15px; line-height: 22px; }
-  .adimlar li { counter-increment: adim; display: flex; gap: 10px; }
-  .adimlar li::before { content: counter(adim) "."; flex: none; width: 18px; font-weight: 600; }
-  .adimlar .dugme { margin-top: 8px; }
-  .kutu { display: flex; flex-direction: column; gap: 10px; }
-  .kutu label { font-size: 15px; font-weight: 500; line-height: 22px; }
-  .kutu-sira { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-  .kutu-sira .alan { flex: 1 1 200px; }
-  .kutu .gider { padding: 14px 16px; border-radius: 8px; background: var(--zemin); font-size: 14px; line-height: 20px; }
-  .kutu .gider p { margin-top: 4px; }
-  .kutu .izin { font-size: 14px; line-height: 20px; color: var(--ikinci); }
   .ekle-izin { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; font-size: 15px; line-height: 22px; }
   .ekle-izin > span { flex: 1 1 160px; }
   .ekle-izin > .yuz { flex: none; }
-  .kutu-sonuc .dugme { margin: -11px 0; }
-  .kutu-sonuc { display: flex; align-items: flex-start; gap: 10px; min-height: 22px; font-size: 15px; line-height: 22px; }
-
-  .kutu-sonuc:empty { min-height: 0; margin-top: -10px; }
-
   .liste li { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 16px; min-height: 44px; padding: 8px 0; border-top: 1px solid var(--cizgi); font-size: 15px; line-height: 22px; }
   .liste li > :first-child { flex: 1 1 180px; }
   .giden { display: grid; gap: 4px; padding-left: 18px; list-style: disc; }
@@ -117,6 +98,21 @@
 
   .ara { height: 12px; }
 
+  /* Bulut servisleri: iki iş, her işin sonunda bilgisayarın kendisi */
+  .grup-bas { padding: 32px 0 14px; }
+  .bolum-bas + section .grup-bas { padding-top: 12px; }
+  .grup-bas h2 { padding: 0; }
+  .kutucuk + .kutucuk { margin-top: 8px; }
+  #grup-yazi { scroll-margin-top: 24px; }
+  .grup-bas p { font-size: 15px; line-height: 22px; color: var(--ikinci); text-wrap: pretty; }
+  .grup-son { padding: 20px 0 12px; }
+  .grup-son .not { padding: 4px 0; }
+  .kalite h2 { padding: 28px 0 2px; }
+  #kok > .yenilik { margin-bottom: 28px; }
+  .surum { font-size: 15px; line-height: 22px; color: var(--ikinci); text-wrap: pretty; }
+  .surum + .surum { margin-top: 8px; }
+  .surum b { color: var(--murekkep); }
+
   /* Dar pencerede bölümler üstte, yana kayan tek sıra olur. */
   @media (max-width: 860px) {
     body { flex-direction: column; }
@@ -127,13 +123,13 @@
     .nav-ic a { flex: none; white-space: nowrap; }
     main { padding-top: 28px; }
     #kok { margin: 0 auto; }
-    #sorun-bildir { scroll-margin-top: 90px; }
+    #sorun-bildir, #grup-yazi { scroll-margin-top: 90px; }
   }
   @media (max-width: 560px) {
     .satir > .bol { width: 100%; }
     .satir > .bol label { padding: 4px 6px; }
     .sesler { grid-template-columns: minmax(0, 1fr); }
-    .servis { padding: 16px; }
+    .servis, .son { padding: 16px; }
     .tablo { font-size: 14px; line-height: 20px; hyphens: auto; }
     .tablo th, .tablo td { padding-right: 10px; overflow-wrap: anywhere; }
   }

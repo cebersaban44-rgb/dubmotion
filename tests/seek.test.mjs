@@ -134,25 +134,20 @@ test('a Short opened in the middle: its beginning is heard in the spare time, an
   assert.equal(windows.length, before, 'it listened again after going back to the start');
 });
 
-test('the right sound after the video changes, chosen by its length', () => {
-  const stream = (sid, duration, lastAt) => ({ sid, duration, lastAt, old: false, chunks: [chunk(0, duration)] });
+test('the right sound after the video changes', async () => {
+  const stream = (sid, duration, lastAt) => ({ sid, duration, lastAt, chunks: [chunk(0, duration)] });
   const audio = new AheadAudio();
   const chosen = () => audio.streamAt(1)?.sid ?? null;
+  const arrives = (sid, vid) => audio.handle({ sid, vid, init: '', duration: 60, clusters: [] });
+  await arrives(1, 'first');
   audio.streams.set(1, stream(1, 124.2, 1));
-  audio.streams.set(2, stream(2, 15, 2));
-  audio.setDuration(124.2);
-  assert.equal(chosen(), 1, 'the video, not the ad');
-  audio.videoChanged();
-  audio.streams.set(3, stream(3, 24.0, 3));
-  assert.equal(chosen(), 3, 'a new video whose length is not known yet');
-  audio.setDuration(24.02);
-  assert.equal(chosen(), 3, 'its length is known');
-  audio.videoChanged();
+  assert.equal(chosen(), 1);
+  audio.setVideo('second');
   assert.equal(chosen(), null, 'the next video has no sound yet: wait, do not take the old one');
-  audio.streams.set(4, stream(4, 40, 4));
-  audio.videoChanged();
-  audio.setDuration(40.1);
-  assert.equal(chosen(), 4, 'the next Short was downloaded early and is known by its length');
-  audio.streams.set(5, stream(5, 40.3, 5));
-  assert.equal(chosen(), 5, 'two of the same length: the newer one');
+  await arrives(1, 'first');
+  assert.equal(audio.streams.size, 0, 'sound of the old video that was still on its way');
+  await arrives(3, 'second');
+  audio.streams.set(3, stream(3, 40, 3));
+  audio.streams.set(5, stream(5, 40, 5));
+  assert.equal(chosen(), 5, 'the player opened a new channel after an ad: the newer one');
 });
