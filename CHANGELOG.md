@@ -10,6 +10,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - A new video no longer starts with words from the video before it, or from an ad.
 - Pressing the button right after Chrome has started no longer ends in "Turkish couldn't start" now and then.
+- **Watch your first video in Turkish** at the end of setup now starts Turkish even when YouTube reloads the page by itself.
 - If you press the button while the video is paused, you now see that Turkish is being prepared. Press play and the video starts when it is ready. Press play once more if you don't want to wait.
 - Muting the tab in Chrome now silences the Turkish voice too, and reloading or leaving the page stops it.
 - If the Turkish voice breaks in the middle of a video, Dubmotion repairs it once by itself. If that doesn't work, it says so and shows a **Restart** button. Before, the button could say "on" while nothing was heard.
