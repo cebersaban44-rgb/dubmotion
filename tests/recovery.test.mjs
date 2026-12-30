@@ -82,7 +82,8 @@ class El extends EventTarget {
   }
 }
 
-function page(prefs = {}) {
+// answers: what the service worker says instead of the usual, by the type of the message
+function page(prefs = {}, answers = {}) {
   const document = Object.assign(new El('document'), { visibilityState: 'visible' });
   const player = new El();
   document.documentElement = new El('html');
@@ -105,6 +106,7 @@ function page(prefs = {}) {
       async sendMessage(m) {
         if (!chrome.runtime.id) throw new Error('Extension context invalidated.');
         p.asked.push(m);
+        if (answers[m.type]) return answers[m.type](m);
         if (m.type === 'prefs') return { autoMode: 'dugme', view: 'ses', tips: { acik: 1 }, uiLang: 'tr', ...prefs };
         if (m.type === 'dub-start') p.tell('dub-start');
         return { ok: true };
@@ -132,7 +134,7 @@ function page(prefs = {}) {
     }
   }
   const context = Object.assign(new EventTarget(), {
-    document, location, chrome, CustomEvent, Event, URL, URLSearchParams, Intl, performance, setTimeout, clearTimeout, innerWidth: 1280, innerHeight: 720,
+    document, location, chrome, CustomEvent, Event, URL, URLSearchParams, Intl, performance, setTimeout: (f, ms) => setTimeout(f, ms === 2000 ? 40 : ms), clearTimeout, innerWidth: 1280, innerHeight: 720,
     console: { log() {} }, setInterval: () => 0, clearInterval() {}, MutationObserver: class { observe() {} disconnect() {} }, ResizeObserver: class { observe() {} disconnect() {} },
   });
   for (const k of ['addEventListener', 'removeEventListener', 'dispatchEvent']) context[k] = EventTarget.prototype[k].bind(context);
@@ -230,6 +232,90 @@ test('a browser without a translator of its own: offers a service, not a downloa
   assert.equal(p.note(), 'Bu tarayıcının kendi çevirmeni yok. Ücretsiz bir çeviri servisi bağla.');
 });
 
+// ---------------------------------------------------------------- the voice files are being renewed (after an update, tests/renewal.test.mjs)
+const renewing = (more) => ({ hal: 'iniyor', yuzde: 40, sn: 100, ...more });
+function renewal(prefs, first = renewing()) {
+  let now = first;
+  const p = page(prefs, { 'dub-start': () => (now.hal === 'bitti' ? { ok: true } : { ok: false, error: 'yenileniyor', ...now }), renewal: () => now });
+  p.now = (r) => (now = r);
+  p.sent = (type) => p.asked.filter((m) => m.type === type);
+  p.label = () => p.button().querySelector('b').textContent;
+  return p;
+}
+async function pressed(p) {
+  await wait(10);
+  p.tell('toggle');
+  await wait(20);
+}
+
+test('pressed while the voice files are being renewed: it says how far and how long, and starts by itself', async () => {
+  const p = renewal();
+  await pressed(p);
+  assert.equal(p.state(), 'yenileniyor');
+  assert.equal(p.note(), 'Ses dosyaları yenileniyor, %40. Yaklaşık 2 dakika sonra Türkçe kendiliğinden başlar.');
+  assert.equal(p.label(), 'Yenileniyor %40');
+  p.now(renewing({ yuzde: 90, sn: 20 }));
+  await until('the new percentage', () => /%90/.test(p.note()));
+  assert.equal(p.note(), 'Ses dosyaları yenileniyor, %90. Bir dakikadan kısa sürede Türkçe kendiliğinden başlar.');
+  assert.equal(p.sent('dub-start').length, 1);
+  p.now({ hal: 'bitti' });
+  await until('Turkish', () => p.state() === 'dil');
+  assert.equal(p.sent('dub-start').length, 2);
+  assert.equal(p.note(), null);
+  await wait(120);
+  const asked = p.sent('renewal').length;
+  await wait(120);
+  assert.equal(p.sent('renewal').length, asked, 'it still asks');
+});
+
+test('the same in English, before the speed is known', async () => {
+  const p = renewal({ uiLang: 'en' }, renewing({ sn: null }));
+  await pressed(p);
+  assert.equal(p.note(), 'Voice files are being renewed, 40%. Turkish starts by itself when they’re ready.');
+  assert.equal(p.label(), 'Renewing 40%');
+  p.tell('toggle');
+});
+
+test('the notice was closed: the button keeps counting, and only a change brings it back', async () => {
+  const p = renewal();
+  await pressed(p);
+  p.root().querySelector('.not .x').click();
+  p.now(renewing({ yuzde: 60 }));
+  await until('the button', () => p.label() === 'Yenileniyor %60');
+  assert.equal(p.note(), null);
+  p.now({ hal: 'hata', neden: 'sunucu', yuzde: 60 });
+  await until('the reason', () => p.note());
+  assert.equal(p.note(), 'Ses dosyalarının durduğu site şu an yanıt vermiyor. Birazdan yeniden denenecek.');
+  assert.equal(p.state(), 'yenileniyor');
+  p.press('Yeniden dene');
+  await wait(10);
+  assert.ok(p.sent('renewal').some((m) => m.press === true));
+  p.tell('toggle');
+});
+
+test('each reason is said in words', async () => {
+  for (const [r, said] of [[{ neden: 'baglanti' }, /ulaşılamıyor/], [{ neden: 'disk', yerMB: 330 }, /330 MB boş yer/], [{ neden: 'bozuk' }, /bozuk geliyor/]]) {
+    const p = renewal({}, { hal: 'hata', yuzde: 10, ...r });
+    await pressed(p);
+    assert.match(p.note(), said);
+    p.tell('toggle');
+  }
+});
+
+test('pressed again, or Turkish started in another tab: it no longer waits', async () => {
+  for (const stop of ['toggle', 'dub-stop']) {
+    const p = renewal();
+    await pressed(p);
+    p.tell(stop);
+    await wait(10);
+    assert.equal(p.state(), 'kapali', stop);
+    assert.equal(p.note(), null, stop);
+    p.now({ hal: 'bitti' });
+    await wait(120);
+    assert.equal(p.sent('dub-start').length, 1, stop);
+  }
+});
+
 test('the hint shows the shortcut the viewer has, or none', async () => {
   for (const [shortcut, shown] of [['Ctrl+Shift+Y', 'Ctrl+Shift+Y'], ['', null], [undefined, null]]) {
     const p = page({ shortcut });
@@ -251,8 +337,9 @@ class Worker extends EventTarget {
     this.act = plan.shift() || (() => {});
     voices.push(this);
   }
-  postMessage({ id, type, text }) {
+  postMessage({ id, type, text, supertonic }) {
     if (this.closed) return;
+    if (type === 'load') this.precision = supertonic?.precision;
     const answer = (data) => setTimeout(() => this.closed || this.dispatchEvent(new MessageEvent('message', { data: { id, ...data } })), 15);
     if (this.kind !== 'tts') return answer({ ok: true, result: { emb: new Float32Array(256) } });
     const problem = type === 'load' ? this.act('load') : ++this.said > 0 ? this.act(this.said) : null;
@@ -305,6 +392,7 @@ const engine = (type, more) => toEngine.at(-1)({ target: 'offscreen', type, ...m
 // A new engine page, as Chrome opens it: nothing is loaded yet.
 async function open(...behaviour) {
   await import(`${OFFSCREEN}?${++opened}`);
+  (await import(new URL('./common.js', OFFSCREEN))).CFG.tts.supertonic.precision = 'auto'; // a real engine page starts with fresh settings
   plan = behaviour;
   voices.length = 0;
 }
@@ -360,14 +448,15 @@ test('the graphics device is lost: no need to wait for three', async (t) => {
   assert.deepEqual([voices.length, voices[0].said], [2, 2]);
 });
 
-for (const [name, second] of [['the new one fails too', (n) => (n > 0 ? 'no' : null)], ['no new one can be loaded', (n) => (n === 'load' ? 'no file' : null)]])
+const noLoad = (n) => (n === 'load' ? 'no file' : null);
+for (const [name, ...next] of [['the new one fails too', (n) => (n > 0 ? 'no' : null)], ['no new one can be loaded, in 16 or 32 bits', noLoad, noLoad]])
   test(`three failures, rebuilt, ${name}: said once, no third try, and a restart is a clean one`, async (t) => {
-    await open((n) => (n > 0 ? 'no' : null), second);
+    await open((n) => (n > 0 ? 'no' : null), ...next);
     const v = await dub(t);
     await until('the message', () => v.lang().length);
     await wait(500);
     assert.deepEqual(v.lang().map((m) => [m.state, m.why]), [['hata', 'bozuk']]);
-    assert.equal(voices.length, 2);
+    assert.equal(voices.length, 1 + next.length);
     assert.ok(voices.every((w) => w.closed));
     assert.equal(played.length, 0);
     await v.end();
@@ -375,11 +464,29 @@ for (const [name, second] of [['the new one fails too', (n) => (n > 0 ? 'no' : n
     // even in the same engine page nothing broken is left
     await dub(t);
     await until('Turkish', () => played.length > 0);
-    assert.equal(voices.length, 3);
+    assert.equal(voices.length, 2 + next.length);
+    assert.equal(voices.at(-1).precision, 'auto');
   });
 
+for (const [name, first] of [['cannot be loaded', (n) => (n === 'load' ? 'crash' : null)], ['is lost while it loads', (n) => (n === 'load' ? 'GPU_KAYIP: unknown' : null)]])
+  test(`the 16-bit voice ${name}: the 32-bit one is used, and remembered`, async (t) => {
+    await open(first);
+    const v = await dub(t);
+    await until('Turkish', () => played.length > 0);
+    assert.deepEqual(voices.map((w) => w.precision), ['auto', 'fp32']);
+    assert.deepEqual(v.lang(), []);
+    assert.ok(told.some((m) => m.type === 'voice32'));
+  });
+
+test('without a usable card the 32-bit voice is not tried', async (t) => {
+  await open((n) => (n === 'load' ? 'GPU_YOK: none' : null));
+  const v = await dub(t);
+  await until('subtitles only', () => v.lang().length);
+  assert.ok(voices.every((w) => w.precision === 'auto'));
+});
+
 test('a voice that could not be loaded is not remembered: the next start tries again', async (t) => {
-  await open((n) => (n === 'load' ? 'crash' : null));
+  await open(...Array(2).fill((n) => (n === 'load' ? 'crash' : null)));
   const v = await dub(t);
   await until('subtitles only', () => v.lang().length);
   assert.deepEqual(v.lang().map((m) => [m.state, m.why]), [['yalniz-altyazi', 'cihaz']]);

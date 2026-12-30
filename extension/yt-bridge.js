@@ -482,7 +482,7 @@
   let mtNoted = false;
   function mtBanner(engine) {
     const DM = globalThis.DM;
-    if (/chrome|bulut/.test(engine || '')) return mtNoted && DM?.closeNote?.();
+    if (/chrome|bulut|model/.test(engine || '')) return mtNoted && DM?.closeNote?.();
     if (mtNoted || !('Translator' in globalThis)) return; // Brave'de inecek paket yok: motor durunca yt-ui.js servis bağlamayı önerir
     mtNoted = true;
     DM?.note?.('Çeviri şu an zayıf: tarayıcının Türkçe paketi inmemiş.', [['İndir', async () => {

@@ -1,11 +1,11 @@
-// Compares a downloaded model release with the list in the extension (extension/paketler.json): nothing missing,
-// nothing extra, every piece as listed, and the licenses with every pack.
+// Compares a folder of published models with the list in the extension (extension/paketler.json): nothing missing,
+// nothing extra but the page for people, every piece as listed, and the licenses with every pack.
 //
 //   node tools/check-models.mjs <folder>
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { pieceName } from './models.mjs';
+import { CARD, pieceName } from './models.mjs';
 
 const NOTICE = 'models/NOTICE.txt';
 // For each model: what NOTICE.txt must say about it, and the license files that travel with it. A new model gets
@@ -16,6 +16,7 @@ export const LICENSES = {
   'models/onnx-community/silero-vad/': { says: ['Silero Team', 'Permission is hereby granted'], files: [] },
   'models/onnx-community/wespeaker-voxceleb-resnet34-LM/': { says: ['WeSpeaker', 'creativecommons.org/licenses/by/4.0'], files: [] },
   'models/onnx-community/whisper-small.en_timestamped/': { says: ['Whisper small.en', 'Apache License'], files: [] },
+  'models/ceviri-entr/': { says: ['QuickMT', 'creativecommons.org/licenses/by/4.0'], files: ['models/ceviri-entr/NOTICE.txt'] },
   'models/lexicon/': { says: ['Carnegie Mellon University'], files: ['models/lexicon/CMUDICT-LICENSE.txt'] },
 };
 
@@ -42,7 +43,7 @@ export function checkList(list, notice) {
 export function checkFolder(list, folder) {
   const out = [];
   const wanted = new Map(Object.entries(list.files).flatMap(([f, { bytes, parts }]) => parts.map((sha, i) => [pieceName(f, i, parts.length), { sha, size: Math.min(list.chunk, bytes - i * list.chunk) }])));
-  for (const n of fs.readdirSync(folder)) if (!wanted.has(n)) out.push(`${n}: not in the list`);
+  for (const n of fs.readdirSync(folder)) if (!wanted.has(n) && !CARD.includes(n)) out.push(`${n}: not in the list`);
   for (const [name, { sha, size }] of wanted) {
     const file = path.join(folder, name);
     if (!fs.existsSync(file)) out.push(`${name}: missing`);

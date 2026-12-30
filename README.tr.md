@@ -35,7 +35,7 @@
 | **Kime göre** | İngilizce videoları altyazı okumadan izlemek isteyenlere |
 | **Diller** | İngilizceden Türkçeye. Diğer kaynak diller deneme aşamasında |
 | **Gerekenler** | Windows; Chrome 138, Edge 148 ya da üstü, ya da güncel Brave; 8 GB bellek, yeterli bir ekran kartı |
-| **Boyut** | Ses ve dil modelleri dahil yaklaşık 250 MB. Chrome ve Edge kendi Türkçe çeviri dosyasını bir kez indirir |
+| **Boyut** | Eklenti küçüktür. Ses ve dil dosyaları kurulumda bir kez iner, yaklaşık 255 MB. Chrome ve Edge kendi Türkçe çeviri dosyasını da indirir |
 | **Ücret ve hesap** | Yok |
 | **Dışarı giden veri** | Bulut servisi eklemezsen videonun sesi ve metni bilgisayarından çıkmaz |
 
@@ -43,8 +43,8 @@
 
 <table>
   <tr><th width="25%">Chrome</th><th width="25%">Edge</th><th width="25%">Brave</th><th width="25%">Seninki yok mu?</th></tr>
-  <tr><td align="center"><img src="docs/images/tarayici-chrome.svg" width="200" alt="Işığı yanan bir mutfak; hamur yoğuran kişi Türkçe konuşuyor."></td><td align="center"><img src="docs/images/tarayici-edge.svg" width="200" alt="Işığı yanan bir atölye; gitar ustası Türkçe konuşuyor."></td><td align="center"><img src="docs/images/tarayici-brave.svg" width="200" alt="Işığı yanan bir oda; lambasına, ucunda anahtar olan bir kablo gidiyor."></td><td align="center"><a href="https://github.com/cebersaban44-rgb/dubmotion/issues/new?template=browser.yml"><img src="docs/images/tarayici-baska.svg" width="200" alt="Bize söyle: ışığı kapalı bir oda, mikrofon seni bekliyor."></a></td></tr>
-  <tr><td align="center" valign="top">138 ya da üstü. Başka bir şey gerekmez.</td><td align="center" valign="top">148 ya da üstü. Başka bir şey gerekmez.</td><td align="center" valign="top">Bir kez ücretsiz bir çeviri servisi bağlarsın: Gemini, DeepL ya da Groq.</td><td align="center" valign="top">Firefox, Opera, Vivaldi… <a href="https://github.com/cebersaban44-rgb/dubmotion/issues/new?template=browser.yml">Bize söyle</a></td></tr>
+  <tr><td align="center"><img src="docs/images/tarayici-chrome.svg" width="200" alt="Işığı yanan bir mutfak; hamur yoğuran kişi Türkçe konuşuyor."></td><td align="center"><img src="docs/images/tarayici-edge.svg" width="200" alt="Işığı yanan bir atölye; gitar ustası Türkçe konuşuyor."></td><td align="center"><img src="docs/images/tarayici-brave.svg" width="200" alt="Işığı yanan bir oda; iki kişi mikrofon başında Türkçe konuşuyor."></td><td align="center"><a href="https://github.com/cebersaban44-rgb/dubmotion/issues/new?template=browser.yml"><img src="docs/images/tarayici-baska.svg" width="200" alt="Bize söyle: ışığı kapalı bir oda, mikrofon seni bekliyor."></a></td></tr>
+  <tr><td align="center" valign="top">138 ya da üstü. Başka bir şey gerekmez.</td><td align="center" valign="top">148 ya da üstü. Başka bir şey gerekmez.</td><td align="center" valign="top">Başka bir şey gerekmez. Kurulumda çeviri modeli de iner.</td><td align="center" valign="top">Firefox, Opera, Vivaldi… <a href="https://github.com/cebersaban44-rgb/dubmotion/issues/new?template=browser.yml">Bize söyle</a></td></tr>
 </table>
 
 ## Gözün videoda kalır
@@ -83,7 +83,7 @@
 </p>
 
 1. **Dinler.** Videonun altyazısı varsa onu okur, yoksa oynatıcının önden indirdiği sesi yazıya çevirir.
-2. **Çevirir.** Tarayıcının kendi çevirmenini kullanır. İstersen kendi anahtarınla bir bulut servisi bağlarsın.
+2. **Çevirir.** Tarayıcının kendi çevirmenini, o yoksa inen çeviri modelini kullanır. İstersen kendi anahtarınla bir bulut servisi bağlarsın.
 3. **Söyler.** Türkçe sesi ekran kartında üretir ve cümleyi konuşmayla aynı ana yerleştirir.
 
 Ayrıntısı: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (İngilizce).
@@ -158,7 +158,7 @@ Konuşmayı yazıya dökmede 8 İngilizce videodaki yanlış kelimeleri saydık.
 | **Groq** | Konuşmayı yazıya döker, gerekince çevirir | Günde yaklaşık 105 dakika |
 | **Cloudflare** | Konuşmayı yazıya döker, çeviri yapmaz | Hesabımıza göre günde yaklaşık 3,5 saat |
 
-Servisi kendi ücretsiz anahtarınla bağlarsın, istediğin zaman kapatırsın. Bir istisna var: tarayıcının çevirmeni yoksa (Brave) ya da bilgisayarında çalışmıyorsa çeviri için bir servis gerekir. O zaman servisin hakkı bitince Türkçe de durur.
+Servisi kendi ücretsiz anahtarınla bağlarsın, istediğin zaman kapatırsın.
 
 </details>
 

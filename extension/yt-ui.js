@@ -30,8 +30,8 @@
 
   // ---------------------------------------------------------------- durum
   const ui = {
-    state: 'kapali', // kapali · dil · hazirlaniyor · acik · altyazi · olmaz · kurulum · sorun
-    why: null, // olmaz/sorun/kurulum'un nedeni (note() ile aynı biçim)
+    state: 'kapali', // kapali · dil · hazirlaniyor · acik · altyazi · olmaz · kurulum · yenileniyor · sorun
+    why: null, // olmaz/sorun/kurulum/yenileniyor'un nedeni (note() ile aynı biçim)
     lang: null, langName: '', auto: false, started: false, since: 0,
     panel: null, note: null, pct: null, holdAt: 0, liveEdge: false,
     prefs: { langs: ['en'], autoMode: 'dugme', autoChannels: [], autoShorts: false, view: 'ses', origLevel: 'kisik', trLevel: 100, subSize: 'normal', subBg: 'kutu', subColor: 'beyaz', subY: null, subOrig: false, uiLang: 'tr', tips: {} },
@@ -52,7 +52,7 @@
     'Türkçe açık': 'Turkish is on', 'Türkçe altyazı açık': 'Turkish subtitles are on', 'Türkçe kapalı': 'Turkish is off', 'Türkçe hazırlanıyor': 'Preparing Turkish', 'Buradan hazırlanıyor': 'Preparing from here', 'Beklemeden oynat': 'Play now', 'Beklenenden uzun sürüyor.': 'This is taking longer than expected.',
     'Bu video zaten Türkçe.': 'This video is already in Turkish.', 'Dil yanlış': 'Wrong language', 'Bu videonun kendi Türkçe sesi var.': 'This video has its own Turkish audio.', 'Bu video kendi Türkçe sesiyle oynuyor.': 'This video is already playing its own Turkish audio.', 'Onu aç': 'Play that', 'Dubmotion ile dinle': 'Use Dubmotion', 'Müzikte dublaj kapalı.': 'Dubbing is off for music.', 'Yine de dinle': 'Listen anyway', 'Videonun dilini anlayamadım.': 'I couldn’t tell the video’s language.', 'Dili seç': 'Choose it', 'Servis bağla': 'Add a service', 'Düzelt': 'Fix it', 'Bu yayının sesi önceden gelmiyor, Türkçe yetişemez.': 'This stream’s audio arrives too late for Turkish.',
     'Bu tarayıcının kendi çevirmeni yok. Ücretsiz bir çeviri servisi bağla.': 'This browser has no translator of its own. Connect a free translation service.', 'Türkçe çeviri paketi eksik. Tarayıcın bir kez indirecek.': 'The Turkish translation pack is missing. Your browser downloads it once.', 'İndir': 'Download', 'Çeviri paketi iniyor.': 'Downloading the translation pack.', 'Çeviri paketi inmedi. İnternet bağlantını kontrol et.': 'The translation pack didn’t download. Check your connection.', 'Yeniden dene': 'Try again',
-    'Bilgisayarın Türkçe sese yetişemiyor.': 'Your computer can’t keep up with the Turkish voice.', 'Altyazıya geç': 'Switch to subtitles', 'Türkçe ses durdu.': 'The Turkish voice stopped.', 'Türkçe başlatılamadı.': 'Turkish couldn’t start.', 'Dubmotion yeniden başladı. Sayfayı yenile.': 'Dubmotion restarted. Reload the page.', 'Sayfayı yenile': 'Reload', 'Kurulum bitmedi.': 'Setup isn’t finished.', 'Kuruluma dön': 'Back to setup', 'Bu bilgisayarın ekran kartı sese yetmiyor. Türkçe altyazı gösteriliyor.': 'This computer’s graphics card can’t produce the voice. Showing Turkish subtitles.',
+    'Bilgisayarın Türkçe sese yetişemiyor.': 'Your computer can’t keep up with the Turkish voice.', 'Altyazıya geç': 'Switch to subtitles', 'Türkçe ses durdu.': 'The Turkish voice stopped.', 'Türkçe başlatılamadı.': 'Turkish couldn’t start.', 'Dubmotion yeniden başladı. Sayfayı yenile.': 'Dubmotion restarted. Reload the page.', 'Sayfayı yenile': 'Reload', 'Kurulum bitmedi.': 'Setup isn’t finished.', 'Kuruluma dön': 'Back to setup', 'Ses dosyaları yenileniyor': 'Voice files are being renewed', 'Ses dosyaları yenileniyor. Bitince Türkçe kendiliğinden başlar.': 'Voice files are being renewed. Turkish starts by itself when they’re ready.', 'Devam et': 'Continue', 'Bu bilgisayarın ekran kartı sese yetmiyor. Türkçe altyazı gösteriliyor.': 'This computer’s graphics card can’t produce the voice. Showing Turkish subtitles.',
     'Canlıya döndün. Türkçe 30 saniye geriden gelir.': 'You’re back at live. Turkish runs 30 seconds behind.', '30 saniye geri al': 'Go back 30 seconds', 'Türkçe açık. Orijinal sesi buradan ayarlayabilirsin.': 'Turkish is on. You can adjust the original audio here.', 'Türkçe beklenmedik şekilde durdu.': 'Turkish stopped unexpectedly.', 'Türkçe durdu, kendiliğinden düzelmedi.': 'Turkish stopped and couldn’t recover on its own.', 'Yeniden başlat': 'Restart', 'Çeviri şu an zayıf: tarayıcının Türkçe paketi inmemiş.': 'Translation is weak right now: the browser’s Turkish pack is missing.', 'Türkçe paketi iniyor. Dublaj bu arada sürer.': 'Downloading the Turkish pack. Dubbing continues meanwhile.',
   };
   const isEn = () => ui.prefs.uiLang === 'en'; // ürün Türkçe dinlemek isteyenler için: tarayıcının dili ne olursa olsun varsayılan Türkçe
@@ -341,6 +341,7 @@ button.satir:hover,label.satir:hover{background:rgba(255,255,255,.08)}
       case 'olmaz': if (ui.why?.key === 'kendi-sesi') return ['Türkçe', '', '', '', ui.why.text]; // Türkçesi var, yalnız bizimki değil
         return [ui.why?.key === 'zaten' ? 'Zaten Türkçe' : 'Bu videoda yok', '', '', 'soluk', ui.why?.text || 'Bu videoda yok'];
       case 'kurulum': return ['Kurulum', '', 'ilerleme', 'koyu', 'Kurulum bitmedi.'];
+      case 'yenileniyor': return [(kind() === 'sutun' ? '' : (isEn() ? 'Renewing' : 'Yenileniyor') + ' ') + percent(files?.yuzde ?? 0), { hata: 'sari', duraklatildi: '' }[files?.hal] ?? 'sira', 'ilerleme', 'koyu', 'Vazgeç'];
       case 'sorun': return ['Durdu', 'sari', 'saricizgi', 'koyu', ui.why?.text || 'Türkçe ses durdu.'];
       default: return ['Türkçe', '', '', '', 'Türkçe dinle'];
     }
@@ -367,7 +368,7 @@ button.satir:hover,label.satir:hover{background:rgba(255,255,255,.08)}
     g.className = [base, dots, kind() === 'kapsul' ? line + ' ' + bg : '', ui.panel ? 'acikpanel' : ''].join(' ') + keep;
     g.dataset.durum = ui.state; // deneme betikleri buradan okur
     const main = g.matches('.ana') ? g : g.querySelector('.ana');
-    main.setAttribute('aria-pressed', String(running()));
+    main.setAttribute('aria-pressed', String(running() || !!files));
     main.setAttribute('aria-label', _(tip) + (running() ? '' : ''));
     g.querySelector('.menu')?.setAttribute('aria-expanded', String(!!ui.panel));
     const t = g.querySelector('.yazi b') || g.querySelector('.ad');
@@ -378,7 +379,7 @@ button.satir:hover,label.satir:hover{background:rgba(255,255,255,.08)}
     const kb = g.querySelector('kbd'); // kullanıcının gerçek kısayolu (servis çalışanı söyler); yoksa hiç gösterilmez
     if (kb) kb.hidden = !(kb.textContent = ui.prefs.shortcut || '');
     const bar = g.querySelector('.cizgi i');
-    if (bar) bar.style.width = line === 'ilerleme' ? Math.round(100 * (ui.pct ?? 0.08)) + '%' : '';
+    if (bar) bar.style.width = line === 'ilerleme' ? Math.round(files ? files.yuzde : 100 * (ui.pct ?? 0.08)) + '%' : '';
   }
   // Shorts sütunu açık temada da YouTube'un renklerini izler
   function theme(g) {
@@ -414,7 +415,7 @@ button.satir:hover,label.satir:hover{background:rgba(255,255,255,.08)}
   // Menünün tek tablosu: hangi satır ne zaman görünür. Sıra hiç değişmez.
   function menuMain() {
     const p = el('div', { class: 'panel', role: 'group', 'aria-label': 'Türkçe menüsü' });
-    if (['olmaz', 'sorun', 'kurulum'].includes(ui.state) && ui.why) { // engel ve hata: yalnız nedeni ve çözümü
+    if (['olmaz', 'sorun', 'kurulum', 'yenileniyor'].includes(ui.state) && ui.why) { // engel, bekleme ve hata: yalnız nedeni ve çözümü
       p.append(el('div', { class: 'neden' }, ui.why.text), el('div', { class: 'eylem' }, (ui.why.actions || []).map(([t, f], i) => el('button', { type: 'button', class: i ? 'b2' : 'b1', on: { click: () => (open(null), f()) } }, t))), el('div', { class: 'ayrac' }), foot());
       return p;
     }
@@ -491,7 +492,8 @@ button.satir:hover,label.satir:hover{background:rgba(255,255,255,.08)}
   }, true);
 
   // ---------------------------------------------------------------- bildirim
-  // n: { key, text, actions: [[etiket, işlev], …], ms } — reklamda ve YouTube menüsü açıkken bekler
+  // n: { key, text, actions: [[etiket, işlev], …], ms, live } — reklamda ve YouTube menüsü açıkken bekler. live: yazısı sürekli değişir (yüzde);
+  // kutu yeniden kurulmaz ve ekran okuyucu her değişikliği okumaz
   let noteTimer = 0;
   function note(n) {
     clearTimeout(noteTimer);
@@ -526,10 +528,11 @@ button.satir:hover,label.satir:hover{background:rgba(255,255,255,.08)}
     // bildirim
     const n = r.querySelector('.not');
     if (!ui.note || !canShow()) n?.remove();
+    else if (n && ui.note.live && n.dataset.live === ui.note.live) n.querySelector('p').textContent = ui.note.text;
     else if (!n || n.dataset.k !== ui.note.text) {
       n?.remove();
       const x = ui.note;
-      const box = el('div', { class: 'not' + ((x.actions?.length || 0) > 1 || _(x.text).length > 44 ? ' kat' : ''), role: 'status', 'data-k': x.text }, el('p', {}, x.text), (x.actions || []).map(([t, f], i) => el('button', { type: 'button', class: i ? 'b2' : 'b1', on: { click: () => (note(null), f()) } }, t)), el('button', { type: 'button', class: 'x', 'aria-label': 'Kapat', on: { click: close } }, icon(I.x)));
+      const box = el('div', { class: 'not' + ((x.actions?.length || 0) > 1 || _(x.text).length > 44 ? ' kat' : ''), role: x.live ? null : 'status', 'data-k': x.text, 'data-live': x.live }, el('p', {}, x.text), (x.actions || []).map(([t, f], i) => el('button', { type: 'button', class: i ? 'b2' : 'b1', on: { click: () => (note(null), f()) } }, t)), el('button', { type: 'button', class: 'x', 'aria-label': 'Kapat', on: { click: close } }, icon(I.x)));
       r.append(box);
       if (x.ms) noteTimer = setTimeout(() => ui.note === x && note(null), x.ms);
     }
@@ -640,14 +643,69 @@ button.satir:hover,label.satir:hover{background:rgba(255,255,255,.08)}
   const RELOAD = { key: 'yenile', text: 'Dubmotion yeniden başladı. Sayfayı yenile.', actions: [['Sayfayı yenile', () => location.reload()]] };
   const RESTART = [['Yeniden başlat', () => start()], ['Sorun bildir', report]];
   async function start(extra = {}) {
+    endWait();
     note(null);
     set({ state: 'dil', auto: !!extra.auto, why: null });
     const r = await ask('dub-start', { ...extra, mini: surface() === 'mini' });
     if (r?.ok || ui.state !== 'dil' || r?.error === 'iptal') return;
     if (r?.error === 'mesgul') return set({ state: 'kapali' }); // başka sekmede Türkçe sürüyor: kendiliğinden başlatma onu susturmaz
     if (r?.gone || r === null) return stopWith('sorun', RELOAD);
+    if (r?.error === 'yenileniyor') return waitFiles(extra, r);
     if (r?.error === 'kurulum') return stopWith('kurulum', { key: 'kurulum', text: 'Kurulum bitmedi.', actions: [['Kuruluma dön', () => ask('open', { page: 'karsilama' })]] });
     stopWith('sorun', { key: 'baslamadi', text: 'Türkçe başlatılamadı.', actions: [['Yeniden dene', () => start()], ['Sorun bildir', report]] });
+  }
+
+  // Ses dosyaları yenileniyor (sw.js renew): basan geri çevrilmez. Ne kadar kaldığını görür, dosyalar hazır olunca Türkçe kendiliğinden başlar.
+  // Kendiliğinden başlatmada yalnız düğme değişir, bildirim çıkmaz.
+  let files = null; // { extra, hal, yuzde, timer }
+  const percent = (n) => (isEn() ? `${n}%` : `%${n}`);
+  function filesText(r) {
+    const en = isEn();
+    if (r.hal === 'duraklatildi') return en ? 'The download of the voice files is paused.' : 'Ses dosyalarının indirmesi duraklatılmış.';
+    if (r.hal === 'hata') {
+      return {
+        sunucu: en ? 'The site the voice files come from isn’t responding right now. We’ll try again shortly.' : 'Ses dosyalarının durduğu site şu an yanıt vermiyor. Birazdan yeniden denenecek.',
+        disk: en ? `There’s no room for the voice files. They need about ${r.yerMB} MB of free space.` : `Ses dosyalarına yer yok. Yaklaşık ${r.yerMB} MB boş yer gerekiyor.`,
+        bozuk: en ? 'The voice files arrive damaged. A security program or your network may be blocking them.' : 'Ses dosyaları bozuk geliyor. Güvenlik programın ya da ağın engelliyor olabilir.',
+      }[r.neden] || (en ? 'The voice files can’t be reached. The download continues when your connection is back.' : 'Ses dosyalarına ulaşılamıyor. Bağlantı gelince indirme devam eder.');
+    }
+    const min = Math.ceil((r.sn || 0) / 60);
+    const when = !min ? (en ? 'when they’re ready' : 'Bitince') : r.sn < 60 ? (en ? 'in less than a minute' : 'Bir dakikadan kısa sürede') : en ? `in about ${min} min` : `Yaklaşık ${min} dakika sonra`;
+    return en ? `Voice files are being renewed, ${percent(r.yuzde)}. Turkish starts by itself ${when}.` : `Ses dosyaları yenileniyor, ${percent(r.yuzde)}. ${when} Türkçe kendiliğinden başlar.`;
+  }
+  function waitFiles(extra, r) {
+    endWait();
+    const w = (files = { extra, hal: '', yuzde: 0 });
+    set({ state: 'yenileniyor', why: { key: 'dosya', text: 'Ses dosyaları yenileniyor. Bitince Türkçe kendiliğinden başlar.', actions: [['Vazgeç', toggle]] } });
+    const show = (r) => {
+      const changed = w.hal !== r.hal;
+      Object.assign(w, { hal: r.hal, yuzde: r.yuzde });
+      const again = { hata: ['Yeniden dene', () => poll(true)], duraklatildi: ['Devam et', () => poll(true)] }[r.hal];
+      if (!extra.auto && (changed || ui.note?.key === 'dosya')) note({ key: 'dosya', live: r.hal, text: filesText(r), actions: again ? [again] : [] }); // kapatılan bildirim yalnız durum değişince geri gelir
+      drawButton();
+    };
+    const poll = async (press) => {
+      clearTimeout(w.timer);
+      const r = await ask('renewal', { press });
+      if (files !== w) return;
+      if (r?.gone) return endWait(), stopWith('sorun', RELOAD);
+      if (r?.hal === 'bitti') return endWait(), start(extra);
+      if (r?.hal) show(r);
+      clearTimeout(w.timer); // düğmeye basınca iki soru üst üste gelebilir; tek sıra sürer
+      w.timer = setTimeout(poll, 2000);
+    };
+    show(r);
+    w.timer = setTimeout(poll, 2000);
+  }
+  function endWait() {
+    clearTimeout(files?.timer);
+    files = null;
+    if (ui.note?.key === 'dosya') note(null);
+  }
+  /** Beklemekten vazgeçildi; indirme arka planda sürer. */
+  function giveUpWait() {
+    endWait();
+    set({ state: 'kapali', why: null });
   }
   function stopWith(state, why, quiet) {
     set({ state: quiet ? 'kapali' : state, why: quiet ? null : why, pct: null });
@@ -660,7 +718,8 @@ button.satir:hover,label.satir:hover{background:rgba(255,255,255,.08)}
       ask('dub-stop');
       note(null);
       set({ state: 'kapali', pct: null, why: null });
-    } else if (ui.state === 'olmaz' && ui.why) note(ui.why);
+    } else if (files) giveUpWait();
+    else if (ui.state === 'olmaz' && ui.why) note(ui.why);
     else start();
   }
   const toggleKeep = () => { // menünün içinden: menü açık kalır
@@ -669,7 +728,8 @@ button.satir:hover,label.satir:hover{background:rgba(255,255,255,.08)}
       ask('dub-stop');
       note(null);
       set({ state: 'kapali', pct: null, why: null });
-    } else start();
+    } else if (files) giveUpWait();
+    else start();
   };
   function force(what) {
     forced = what;
@@ -695,7 +755,7 @@ button.satir:hover,label.satir:hover{background:rgba(255,255,255,.08)}
         } else if (ui.note?.key === 'uzun') note(null);
       }
       if (preparing() && !(before === 'dil' || before === 'hazirlaniyor')) ui.since = Date.now();
-      const say = { hazirlaniyor: 'Türkçe hazırlanıyor', acik: 'Türkçe açık', altyazi: 'Türkçe altyazı açık', kapali: 'Türkçe kapalı' }[ui.state];
+      const say = { hazirlaniyor: 'Türkçe hazırlanıyor', acik: 'Türkçe açık', altyazi: 'Türkçe altyazı açık', yenileniyor: 'Ses dosyaları yenileniyor', kapali: 'Türkçe kapalı' }[ui.state];
       const sr = layer?.shadowRoot.querySelector('.sr');
       if (sr && say && before !== ui.state) sr.textContent = _(say);
       ask('session', { session: { state: ui.state, lang: ui.lang, langName: ui.langName, text: _(ui.why?.text || '') } });
@@ -776,6 +836,7 @@ button.satir:hover,label.satir:hover{background:rgba(255,255,255,.08)}
   DM.onStop = () => {
     showSub(null);
     if (running()) set({ state: 'kapali', pct: null });
+    else if (files) giveUpWait(); // başka sekmede Türkçe başlatıldı
     else DM.onHold(null);
   };
   // Motorla bağlantı kendiliğinden koptu (köprü söyler). gone: eklenti yenilendi ya da kapandı; bu sekmedeki düğme sayfa yenilenmeden çalışamaz.
@@ -821,7 +882,9 @@ button.satir:hover,label.satir:hover{background:rgba(255,255,255,.08)}
     const id = isVideoPage() ? new URLSearchParams(location.search).get('v') || location.pathname.split('/')[2] || '' : seen;
     if (id !== seen) {
       seen = id;
-      if (!running()) {
+      if (files && !files.extra.auto) Object.assign(ui, { video: null, lang: null, langName: '' }); // dosyaları bekleyen: hazır olunca o an açık olan videoda başlar
+      else if (!running()) {
+        endWait();
         // önceki videodan hiçbir şey kalmaz: engel düğmeyi kilitlemesin, kanal anahtarı yanlış kanalı kaydetmesin
         Object.assign(ui, { why: null, video: null, lang: null, langName: '' });
         forced = forcedLang = null;
@@ -837,7 +900,7 @@ button.satir:hover,label.satir:hover{background:rgba(255,255,255,.08)}
     if (ui.panel) fit();
     // Küçük oynatıcı kapatıldıysa ya da videosuz sayfaya geçildiyse oturum da biter.
     if (!surface() && !isVideoPage()) carry = false;
-    if (running() && !surface()) {
+    if ((running() || files) && !surface()) {
       if (++gone >= 8) (gone = 0), toggle();
     } else gone = 0;
   }
@@ -854,7 +917,7 @@ button.satir:hover,label.satir:hover{background:rgba(255,255,255,.08)}
     if (p && !p.gone) Object.assign(ui.prefs, p);
     drawButton();
     if (p?.firstVideo) return void start(); // kurulumun sonunda "İlk videoyu Türkçe izle"
-    if (running() || seen !== id) return;
+    if (running() || files || seen !== id) return;
     if (carry) return void start({ auto: true });
     if (document.visibilityState !== 'visible') return void (waiting = id); // arka sekmede başlamaz; sekme öne gelince denenir
     if (onShorts()) return void (ui.prefs.autoShorts && start({ auto: true }));

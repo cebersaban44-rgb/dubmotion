@@ -10,6 +10,7 @@ Dubmotion, YouTube videolarını Türkçe seslendiren bir tarayıcı eklentisidi
 
 | Ne zaman | Ne gider | Nereye |
 |---|---|---|
+| Kurulumda ve yeni ses ya da dil dosyası getiren bir güncellemeden sonra (1.0.1 sürümünden başlayarak). | Olağan bir dosya isteği: IP adresin, tarayıcının sürümü ve isteğin Dubmotion'dan geldiği. Senin ya da izlediğin videolar hakkında hiçbir şey gitmez, çerez de gitmez | Ses ve dil modellerinin yayınlandığı Hugging Face ([gizlilik politikası](https://huggingface.co/privacy)) |
 | Tarayıcının Türkçe çeviri paketini indiren düğmeye bastığında | Paketi tarayıcı kendisi indirir | Tarayıcının üreticisi; Chrome'da Google |
 | Altyazısı olan bir videoyu dublajladığında | Açık olan YouTube sayfasından o videonun altyazısı istenir; YouTube'un kendi oynatıcısı da aynısını yapar | YouTube |
 | **Yalnız kendi anahtarınla** | Aşağıdaki tabloya bak | Bağladığın servis |
@@ -44,7 +45,7 @@ Aşağıdakilerin hepsi tarayıcının bu eklentiye ayırdığı depoda kalır. 
 - Kalan hakkı göstermek için **sayaçlar**: her servisi ne kadar kullandığın.
 - **Dublajladığın son beş videonun teknik kaydı:** videonun adresi ve adı, söylenenler ve çevirisi, zamanlamalar, hatalar, tarayıcı sürümün, belleğin ve işlemci sayın. Kendiliğinden hiçbir yere gönderilmez. Bildirimine eklersen bilgisayarına dosya olarak iner ve ancak o dosyayı kendin iliştirirsen gider. Anahtarların bu kayıtta yer almaz.
 - **Sayfalar için küçük notlar:** hangi ipuçlarını ve hangi yenilik haberini gördüğün.
-- **Ses ve dil modelleri.** Eklentinin içinde gelir.
+- **Ses ve dil modelleri.** Kurulumda bir kez iner. 1.0.0 sürümünde eklentinin içinde geliyordu.
 
 Videonun sesi gerektiği sürece bellekte tutulur, kaydedilmez. Dubmotion video, ses ya da dublajı dosya olarak kaydedemez.
 
@@ -59,7 +60,7 @@ Videonun sesi gerektiği sürece bellekte tutulur, kaydedilmez. Dubmotion video,
 | `www.youtube.com` | Kurulumda istenir. Düğmeyi eklemek, dublajladığın videonun altyazısını ve sesini okumak, orijinal sesi kısmak |
 | `api.groq.com`, `api-free.deepl.com`, `api.cloudflare.com` | Yalnız o servisi bağlarken istenir. Servise ulaşmak. Gemini izin gerektirmez |
 | `offscreen` | Türkçe sesi arka planda üretip çalmak |
-| `storage`, `unlimitedStorage` | Ayarlarını ve paketleri saklamak |
+| `storage`, `unlimitedStorage` | Ayarlarını ve ses ve dil modellerini (yaklaşık 255 MB) saklamak |
 | `system.memory` | Bilgisayarının belleği yetiyor mu diye bakmak |
 
 Dubmotion'ın bilgi kullanımı, Sınırlı Kullanım şartları dahil [Chrome Web Mağazası Kullanıcı Verileri Politikası](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq)'na uyar. Veri satmayız, reklam için kullanmayız, kimseye okutmayız: Dubmotion onu bize hiç vermez. E-postayla gönderdiklerini yalnız sana cevap vermek ve sorunu düzeltmek için kullanırız.

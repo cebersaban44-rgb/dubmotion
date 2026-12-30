@@ -146,15 +146,28 @@ async function loadIn(w, fn) {
     throw e;
   }
 }
+// 16 bitlik ses bu kartta açılmıyor ya da ilk cümlede bozuluyorsa bir kez 32 bitliğiyle denenir ve tarayıcı güncellenene kadar öyle kalır. Neden: bazı
+// AMD sürücüleri 16 bitlik kodu derlerken çöküyor; Google bu yüzden Chrome 161'de Windows'taki bütün AMD kartlarda onu kapatıyor.
 const getTts = () =>
   cached('tts', () =>
+    loadTts().catch((e) => {
+      const st = CFG.tts.supertonic;
+      if (st.precision === 'fp32' || /GPU_YOK|FP32_YOK/.test(String(e?.message))) throw e;
+      log('16 bitlik ses açılmadı, 32 bitlik deneniyor', e);
+      st.precision = 'fp32';
+      return loadTts().then(
+        (t) => (chrome.runtime.sendMessage({ target: 'sw', type: 'voice32' }).catch(() => {}), t),
+        (e2) => ((st.precision = 'auto'), Promise.reject(e2)),
+      );
+    }));
+const loadTts = () =>
     loadIn((M.ttsW = new Worker(new URL('./tts.worker.js', import.meta.url), { type: 'module' })), async (w) => {
       const load = await rpc(w, 'load', CFG.tts);
       await rpc(w, 'synth', { text: 'Hazır.', voice: CFG.voice, speed: 1 }); // ısınma; ekran kartı sorunları ancak ilk seslendirmede çıkıyor (oturum o zaman yalnız altyazıyla sürer)
       // Tipik uzunlukta bir cümleyle de ısıt: oturumun ilk gerçek hazırlığı soğukken 2–7 sn sürüyordu (olağan ~1 sn).
       await rpc(w, 'synth', { text: 'Bugün size bu konuyu adım adım anlatacağım ve sonunda neden bu kadar önemli olduğunu birlikte göreceğiz.', voice: CFG.voice, speed: 1.1 });
       return { w, load };
-    }));
+    });
 function dropTts(w) {
   if (M.ttsW === w) delete M.tts;
   dropWorker(w);
@@ -395,6 +408,7 @@ function restart() {
 
 function applySettings(st) {
   M.settings = st;
+  if (st.voice32) CFG.tts.supertonic.precision = 'fp32';
   CFG.trGain = Math.max(0, Math.min(1.5, (st.trLevel ?? 100) / 100));
   Object.assign(CFG, { kisik: { duckGapDb: 25, duckMinDb: 12, duck: 0.1 }, orta: { duckGapDb: 17, duckMinDb: 8, duck: 0.2 }, yuksek: { duckGapDb: 10, duckMinDb: 4, duck: 0.4 }, kapali: { duck: 0 } }[st.origLevel] || {});
   sendBase();
@@ -447,9 +461,44 @@ async function preload() {
 }
 
 // ---------------------------------------------------------------- modeller
-// Yerel çeviri: Chrome'un cihazdaki çevirmeni. Bulut anahtarı varsa asıl çeviri bulut zincirinden gelir (cloud-mt.js), bu yedektir.
+// Kendi çeviri modelimiz (QuickMT en→tr, işlemcide): tarayıcının çevirmeni yoksa (Brave) ya da açılamıyorsa, "ceviri" paketi inmişse. Kör denemede
+// Chrome'un çevirmeniyle aynı düzeyde. Yalnız İngilizce; öbür kaynak dillerde servis gerekir.
+const getOwnMt = () =>
+  cached('ownMt', () =>
+    loadIn(new Worker(new URL('./ceviri.worker.js', import.meta.url), { type: 'module' }), async (w) => {
+      log('çeviri modeli yüklendi', await rpc(w, 'load'));
+      return w;
+    }));
+async function ownTranslator() {
+  if ((await packList().catch(() => [])).find((p) => p.id === 'ceviri')?.state !== 'var') return null;
+  // Yanıt vermeyen ya da çöken çalışan kapatılır, o cümle bir kez yenisiyle denenir.
+  const run = async (t) => {
+    const p = getOwnMt();
+    const w = await p;
+    try {
+      return (await within(rpc(w, 'translate', { text: t }), 20000, 'çeviri')).text;
+    } catch (e) {
+      if (M.ownMt === p) delete M.ownMt;
+      dropWorker(w);
+      throw e;
+    }
+  };
+  await getOwnMt();
+  return {
+    engine: 'kendi-model',
+    fn: async (t) => {
+      if (!isEn()) throw new Error(`çeviri modeli yalnız İngilizce bilir (${SRC.lang})`);
+      return run(t).catch(() => run(t));
+    },
+  };
+}
+// Yerel çeviri: tarayıcının cihazdaki çevirmeni, yoksa kendi modelimiz. Bulut anahtarı varsa asıl çeviri bulut zincirinden gelir (cloud-mt.js), bu yedektir.
 async function translator() {
-  let base;
+  const base = (await builtInTranslator().catch((e) => (log('tarayıcının çevirmeni açılamadı', e), null))) || (await ownTranslator().catch((e) => (log('çeviri modeli yüklenemedi', e), null)));
+  return base || { engine: 'yok', fn: async () => { throw new Error('CEVIRI_YOK'); } }; // ikisi de yok
+}
+async function builtInTranslator() {
+  let base = null;
   if ('Translator' in self) {
     const avail = await Translator.availability({ sourceLanguage: 'en', targetLanguage: 'tr' });
     if (avail === 'available') {
@@ -473,8 +522,7 @@ async function translator() {
       await get('en');
       base = { engine: 'chrome-translator', fn: (t) => run(isEn() ? 'en' : SRC.lang, t).catch(() => run(isEn() ? 'en' : SRC.lang, t)) };
     } else log('Translator durumu:', avail);
-  }
-  base ||= { engine: 'yok', fn: async () => { throw new Error('CEVIRI_YOK'); } }; // Chrome'un çeviri paketi inmemiş
+  } else log('tarayıcının çevirmeni yok');
   return base;
 }
 
@@ -901,7 +949,7 @@ let idleTimer = 0;
 const armIdle = () => {
   clearTimeout(idleTimer);
   idleTimer = setTimeout(async () => {
-    if (S || (await packList()).some((p) => ['iniyor', 'sirada', 'dogrulaniyor'].includes(p.state))) return armIdle();
+    if (S || (await packList()).some((p) => ['iniyor', 'sirada', 'dogrulaniyor'].includes(p.state) || p.yeniden)) return armIdle(); // yeniden: indirme durdu ama kendiliğinden denenecek
     chrome.runtime.sendMessage({ target: 'sw', type: 'idle' }).catch(() => {});
   }, 10 * 60000);
 };

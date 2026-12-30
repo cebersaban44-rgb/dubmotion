@@ -19,6 +19,7 @@ export const METIN = {
     youtubeAc: 'YouTube’u aç',
     megabayt: '{n} MB',
     ikisi: '{a} / {b} MB',
+    yuzde: '%{n}',
     yeniSekme: 'yeni sekmede açılır',
 
     // Biçim ve orijinal ses: oynatıcı menüsüyle aynı kelimeler
@@ -61,6 +62,8 @@ export const METIN = {
     p_kurulumDuraklatildi: 'İndirme duraklatıldı. Kaldığı yerden devam eder.',
     p_kurulumBekliyor: 'Türkçe dinlemek için kurulumu tamamla.',
     p_kurulumaDon: 'Kuruluma dön',
+    p_yenilenBasla: 'Bitince Türkçe başlat',
+    p_yenilenBekler: 'Bitince bu videoda Türkçe kendiliğinden başlar.',
     p_anahtarBozuk: '{servis} anahtarın artık çalışmıyor.',
     p_yanitla: 'Oynatıcıdaki soruyu yanıtla.',
     p_oynaticiyaBak: 'Oynatıcıya bak, seçeneklerin orada.',
@@ -74,6 +77,19 @@ export const METIN = {
     c_olmaz: 'Bu tarayıcının kendi çevirmeni yok ya da çalışmıyor',
     c_olmazAlt: 'Türkçe için ücretsiz bir çeviri servisi bağlaman gerekiyor.',
     c_hata: 'İnmedi. İnternet bağlantını kontrol et, sonra yeniden dene.',
+
+    // Kurulumdan sonra eksilen dosyalar kendiliğinden iner (güncelleme onları yenilemişse)
+    ye_ad: 'Ses dosyaları yenileniyor',
+    ye_alt: 'Bir kez iner. Ayarların ve anahtarların olduğu gibi durur.',
+    ye_durakladi: 'Ses dosyalarının indirmesi duraklatıldı',
+    ye_dinle: 'Ses dosyaları iniyor. Bitince dinleyebilirsin.',
+
+    // İndirme neden durdu
+    i_baglanti: 'Dosyaların durduğu siteye ulaşılamıyor. İnen kısım kaybolmaz, bağlantı gelince kaldığı yerden devam eder.',
+    i_sunucu: 'Dosyaların durduğu site şu an yanıt vermiyor, sorun sende değil. İnen kısım kaybolmaz, birazdan kendiliğinden yeniden denenir.',
+    i_disk: 'Diskte yer kalmadı',
+    i_diskAlt: 'Yaklaşık {n} MB boş yer gerekiyor. Yer açınca kaldığı yerden devam eder.',
+    i_bozuk: 'Dosyalar bozuk geliyor. Güvenlik programın ya da bağlı olduğun ağ engelliyor olabilir. Başka bir ağda yeniden dene.',
 
     // Kalan hak
     h_baslik: 'Kalan hak',
@@ -110,6 +126,7 @@ export const METIN = {
     k_kartServis: 'Kurulum iki adım', // Brave gibi kendi çevirmeni olmayan tarayıcılarda
     k_kartServisAlt: 'Bu tarayıcının kendi çevirmeni yok. Ücretsiz bir çeviri servisi bağlarsın, sonra ilk Türkçe cümleyi duyarsın.',
     k_boyut: 'Bir kez yaklaşık {n} MB iner.',
+    k_boyutCeviri: 'Tarayıcın kendi Türkçe çeviri dosyasını da indirir.',
     k_basla: 'Başla',
     k_onay: 'Dubmotion, YouTube’da açtığın videonun sesini ve altyazısını okur. Bulut servisi eklemediğin sürece bunlar bilgisayarından çıkmaz.',
     k_bakiliyor: 'Bilgisayarına bakılıyor',
@@ -450,6 +467,8 @@ export const METIN = {
     z_t_groq: 'Elle yazılmış altyazı yoksa videonun sesinden parçalar. Çeviriyi o yaparsa konuşmanın metni ve videonun adı',
     z_t_metin: 'Konuşmanın metni ve videonun adı',
     z_t_ses: 'Elle yazılmış altyazı yoksa videonun sesinden parçalar',
+    z_inerken: 'Kurulumda ve dosyalar yenilenirken',
+    z_inerkenNe: 'Olağan bir indirme isteği. Videoya ait hiçbir şey',
     z_sorun: 'Sorun bildirirken',
     z_sorunNe: 'Formda gördüklerin. Eklersen teknik kayıt',
     z_dosya: 'Bilgisayarındaki dosyaya',
@@ -613,6 +632,7 @@ export const METIN = {
     youtubeAc: 'Open YouTube',
     megabayt: '{n} MB',
     ikisi: '{a} of {b} MB',
+    yuzde: '{n}%',
     yeniSekme: 'opens in a new tab',
 
     // Mode and original audio
@@ -655,6 +675,8 @@ export const METIN = {
     p_kurulumDuraklatildi: 'The download is paused. It will continue where it left off.',
     p_kurulumBekliyor: 'Finish setup to listen in Turkish.',
     p_kurulumaDon: 'Back to setup',
+    p_yenilenBasla: 'Start Turkish when it’s done',
+    p_yenilenBekler: 'Turkish starts in this video by itself when it’s done.',
     p_anahtarBozuk: 'Your {servis} key no longer works.',
     p_yanitla: 'Answer the question in the player.',
     p_oynaticiyaBak: 'Look at the player, your options are there.',
@@ -668,6 +690,19 @@ export const METIN = {
     c_olmaz: 'This browser has no translator of its own, or it doesn’t work',
     c_olmazAlt: 'You’ll need to connect a free translation service for Turkish.',
     c_hata: 'It didn’t download. Check your internet connection, then try again.',
+
+    // Files that went missing after setup download by themselves (an update renewed them)
+    ye_ad: 'Voice files are being renewed',
+    ye_alt: 'This download happens once. Your settings and keys stay as they are.',
+    ye_durakladi: 'The download of the voice files is paused',
+    ye_dinle: 'The voice files are downloading. You can listen when they’re done.',
+
+    // Why the download stopped
+    i_baglanti: 'The site the files come from can’t be reached. What you’ve downloaded is kept, and it continues where it left off when your connection is back.',
+    i_sunucu: 'The site the files come from isn’t responding right now. It’s not your fault. What you’ve downloaded is kept, and we’ll try again shortly.',
+    i_disk: 'The disk is full',
+    i_diskAlt: 'About {n} MB of free space is needed. Once there’s room, it continues where it left off.',
+    i_bozuk: 'The files arrive damaged. A security program or the network you’re on may be blocking them. Try again on another network.',
 
     // Allowance
     h_baslik: 'Allowance left',
@@ -704,6 +739,7 @@ export const METIN = {
     k_kartServis: 'Set up in two steps', // browsers without a translator of their own, such as Brave
     k_kartServisAlt: 'This browser has no translator of its own. You connect a free translation service, then you hear your first Turkish sentence.',
     k_boyut: 'One-time download, about {n} MB.',
+    k_boyutCeviri: 'Your browser also downloads its own Turkish translation file.',
     k_basla: 'Start',
     k_onay: 'Dubmotion reads the audio and captions of the YouTube videos you open. They stay on your computer unless you add a cloud service.',
     k_bakiliyor: 'Checking your computer',
@@ -1044,6 +1080,8 @@ export const METIN = {
     z_t_groq: 'Short clips of the video’s audio, unless it has human-made captions. When it translates, also the text of the speech and the video’s title',
     z_t_metin: 'The text of the speech and the video’s title',
     z_t_ses: 'Short clips of the video’s audio, unless it has human-made captions',
+    z_inerken: 'During setup and when files are renewed',
+    z_inerkenNe: 'An ordinary download request. Nothing from the video',
     z_sorun: 'When you report a problem',
     z_sorunNe: 'What you see in the form, plus the technical log if you add it',
     z_dosya: 'To a file on your computer',

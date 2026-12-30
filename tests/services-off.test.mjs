@@ -48,3 +48,24 @@ test('listening: the sound on its way is cut off and no more is sent', async () 
   assert.equal(await asr.transcribe(new Float32Array(16000)), null);
   assert.equal(calls.length, 1, 'the next service in line was asked');
 });
+
+// What the services really answer to a key they don't know (30 December 2026).
+for (const [name, order, keys, status, body, bad] of [
+  ['DeepL', ['deepl'], { deepl: 'k' }, 403, '{"message":"Authentication failed, provided API key is invalid."}', true],
+  ['Gemini', ['gemini_flash'], { gemini: 'k' }, 400, '[{"error":{"code":400,"message":"Please pass a valid API key","status":"INVALID_ARGUMENT"}}]', true],
+  ['Groq', ['groq_gptoss'], { groq: 'k' }, 401, '{"error":{"message":"Invalid API Key","code":"invalid_api_key"}}', true],
+  ['another mistake', ['gemini_flash'], { gemini: 'k' }, 400, '[{"error":{"code":400,"message":"Unknown name","status":"INVALID_ARGUMENT"}}]', false],
+])
+  test(`a key that no longer works, ${name}: ${bad ? 'said, and not asked again' : 'not blamed on the key'}`, async () => {
+    let asked = 0;
+    globalThis.fetch = async () => (asked++, new Response(body, { status }));
+    const said = [];
+    const mt = createCloudMt({ keys, order, fallback: { engine: 'chrome', fn: async (en) => `local: ${en}` }, waitMs: 3000, onUse: (x) => said.push(x) });
+    assert.equal(await mt.fn('One sentence.'), 'local: One sentence.');
+    assert.equal(said.some((x) => x.bad), bad);
+    if (bad) {
+      assert.equal(await mt.fn('The next one.'), 'local: The next one.');
+      assert.equal(asked, 1);
+    }
+    mt.close();
+  });

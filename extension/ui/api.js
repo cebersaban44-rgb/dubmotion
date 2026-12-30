@@ -43,6 +43,7 @@ export const VARSAYILAN = {
   theme: 'auto',
   uiLang: 'tr',
   setup: { done: false },
+  yenileme: false, // kurulumdan sonra eksilen dosyalar iniyor (sw.js renew yazar ve siler)
 };
 
 const kopya = (x) => structuredClone(x);
@@ -244,7 +245,7 @@ export const adres = (sayfa, bolum) => sayfa + '.html' + (EKLENTI ? '' : locatio
  * kimsenin sesini yeniden dışarı göndermesin) ve arayüz dili. Sese yetmeyen bilgisayarda biçim yalnız altyazı kalır.
  */
 export async function ayarlariSifirla() {
-  const { setup, cloudOn, uiLang, ...ayarlar } = kopya(VARSAYILAN);
+  const { setup, yenileme, cloudOn, uiLang, ...ayarlar } = kopya(VARSAYILAN);
   const { setup: kurulum } = await depo.get(['setup']);
   if (kurulum?.mode === 'altyazi') ayarlar.view = 'altyazi';
   await ayarYaz(ayarlar);
@@ -281,7 +282,10 @@ export const kaldirmaSayfasiVar = async () => (await mesaj('site', {}, 5000))?.k
 /** Kurulumda inmesi gerekenler. Yalnız altyazı kipinde ses paketi gerekmez. */
 export const kurulumPaketleri = (liste, mode) => liste.filter((p) => p.required && !(mode === 'altyazi' && /^ses/.test(p.id)));
 
-/** { toplam, inen, yuzde, hal: 'bos' | 'bekliyor' | 'iniyor' | 'duraklatildi' | 'hata' | 'bitti' } */
+/** Kurulum bitmişti, güncelleme dosyaları yeniledi: "kurulum bitmedi" denmez, inerken yüzde gösterilir. */
+export const yenileniyor = (ayar, liste) => Boolean(ayar.setup?.done && ayar.yenileme) && kurulumPaketleri(liste, ayar.setup.mode).some((p) => p.state !== 'var');
+
+/** { toplam, inen, yuzde, sn: kalan saniye ya da null, neden, yerMB, hal: 'bos' | 'bekliyor' | 'iniyor' | 'duraklatildi' | 'hata' | 'bitti' } */
 export function indirmeOzeti(liste) {
   const toplam = liste.reduce((t, p) => t + (p.bytes || 0), 0);
   const inen = liste.reduce((t, p) => t + (p.state === 'var' ? p.bytes || 0 : Math.min(p.got || 0, p.bytes || 0)), 0);
@@ -293,7 +297,9 @@ export function indirmeOzeti(liste) {
   else if (var_('hata')) hal = 'hata';
   else if (var_('duraklatildi')) hal = 'duraklatildi';
   else if (var_('sirada')) hal = 'iniyor';
-  return { toplam, inen, hal, yuzde: hal === 'bitti' ? 100 : toplam ? Math.min(99, Math.floor((inen / toplam) * 100)) : 0 };
+  const hiz = Math.max(0, ...liste.map((p) => p.hiz || 0));
+  const { neden, yerMB } = liste.find((p) => p.state === 'hata') || {};
+  return { toplam, inen, hal, neden, yerMB, sn: hal === 'iniyor' && hiz ? Math.ceil((toplam - inen) / hiz) : null, yuzde: hal === 'bitti' ? 100 : toplam ? Math.min(99, Math.floor((inen / toplam) * 100)) : 0 };
 }
 
 export const mb = (bayt) => (bayt > 0 ? Math.max(1, Math.round(bayt / 1e6)) : 0);
@@ -302,23 +308,25 @@ export const mb = (bayt) => (bayt > 0 ? Math.max(1, Math.round(bayt / 1e6)) : 0)
 
 // İndirme yalnız kullanıcının tıklamasıyla başlayabilir; bu yüzden motor değil sayfa indirir.
 const ceviriVar = () => EKLENTI && 'Translator' in self;
+/** Tarayıcının çevirmeni yoksa ya da açılamıyorsa: kendi çeviri modelimiz listede varsa öbür dosyalarla birlikte iner (ayrıca tıklama istemez), yoksa servis gerekir. */
+const kendiCevirmen = async () => ((await paketler()).some((p) => p.id === 'ceviri') ? 'var' : 'olmaz');
 
 /** 'var' | 'yok' | 'iniyor' | 'olmaz' */
 export async function ceviriDurumu(kaynak = 'en') {
   if (!EKLENTI) return ornek().ceviri;
-  if (!ceviriVar()) return 'olmaz';
+  if (!ceviriVar()) return kaynak === 'en' ? kendiCevirmen() : 'olmaz'; // modelimiz yalnız İngilizceden çevirir
   try {
     const a = await Translator.availability({ sourceLanguage: kaynak, targetLanguage: 'tr' });
-    return { available: 'var', downloadable: 'yok', downloading: 'iniyor' }[a] || 'olmaz';
-  } catch {
-    return 'olmaz';
-  }
+    const hal = { available: 'var', downloadable: 'yok', downloading: 'iniyor' }[a];
+    if (hal) return hal;
+  } catch {}
+  return kaynak === 'en' ? kendiCevirmen() : 'olmaz';
 }
 
 /** Tıklama işleyicisinin içinde, beklemeden önce çağrılmalı. ilerleme(yuzde) 0–100. Sonuç: 'var' | 'yok' | 'olmaz' */
 export async function ceviriIndir(ilerleme, kaynak = 'en') {
   if (!EKLENTI) return ornek().ceviriIndir(ilerleme);
-  if (!ceviriVar()) return 'olmaz';
+  if (!ceviriVar()) return ceviriDurumu(kaynak);
   try {
     const cevirmen = await Translator.create({
       sourceLanguage: kaynak,
@@ -420,6 +428,7 @@ function ornekKur() {
     setup: !kurulumda ? { done: true, mode: zayif ? 'altyazi' : 'yerel', device: kart } : inik ? { done: true, mode: zayif ? 'altyazi' : 'yerel', ...(['secim', 'servis'].includes(adim) ? {} : { secim: 'yerel' }), ...(adim === 'olcu' ? {} : { device: kart }) } : { done: false },
     theme: { acik: 'acik', koyu: 'koyu' }[ornekSecim('tema')] || 'auto',
     uiLang: ornekSecim('dil') === 'en' ? 'en' : 'tr',
+    yenileme: ['yenileniyor', 'yenileme-durdu'].includes(hal), // güncelleme ses dosyalarını yenilemiş
     diag: { 1767052800000: { note: 'örnek kayıt' } },
     ...(ornekSecim('yenilik') ? { yenilik: { gorulen: '1.0.0' } } : {}), // ?yenilik=1: 1.0.0'dan yeni güncellenmiş gibi
   };
@@ -468,6 +477,11 @@ function ornekKur() {
     liste[1].state = liste[2].state = hal === 'kurulum' ? 'sirada' : 'hata';
     kayit.setup.mode = 'yerel';
     if (hal === 'kurulum') setTimeout(yuru, 0);
+  }
+
+  if (kayit.yenileme) {
+    Object.assign(liste[0], { got: 86e6, hiz: 2e6, ...(hal === 'yenileniyor' ? { state: 'iniyor' } : { state: 'hata', neden: 'sunucu', yeniden: true }) });
+    if (hal === 'yenileniyor') setTimeout(yuru, 0);
   }
 
   if (karsilamada && (indirme === 'yarim' || indirme === 'durdu')) {

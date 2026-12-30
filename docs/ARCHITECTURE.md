@@ -81,7 +81,7 @@ When the viewer turns the services off or deletes a key, `applySettings` in `off
 | `type` | Sent | Answer |
 |---|---|---|
 | `ui-state` | | The active tab (video, title, `reload` if the page is older than the extension) and its session |
-| `dub-start`, `dub-stop` | `tabId` | `{ ok, error? }` |
+| `dub-start`, `dub-stop` | `tabId` | `{ ok, error? }`: `kurulum` setup isn't finished, `yenileniyor` the voice files are being renewed (with the fields of `renewal`), `mesgul`, `iptal` |
 | `prefs`, `set-prefs` | `prefs` | The settings below; for the player also `shortcut`, the keys the user really has, and `firstVideo` |
 | `session` | `session` | The player reports its state; the toolbar icon and the popup follow |
 | `key-test` | `provider`, `key` | `{ ok, left?, error? }`: `gecersiz` not valid, `baglanti` no connection, `limit`, `izin` permission missing |
@@ -91,11 +91,12 @@ When the viewer turns the services off or deletes a key, `applySettings` in `off
 | `demo` | `text`, `voice` | Says a sentence |
 | `first-video` | | Opens the first video after setup, which starts by itself |
 | `packs`, `pack-get`, `pack-pause`, `pack-resume`, `pack-remove` | `ids`, `id` | The packs: `yok`, `sirada`, `iniyor`, `duraklatildi`, `dogrulaniyor`, `var`, `hata` |
+| `renewal` | `press` | How far the renewal of the voice files is: `{ hal, yuzde, sn, neden, yerMB }`, or `{ hal: 'bitti' }`. `press`: the viewer asked, so a paused download goes on too |
 | `open`, `open-options` | `page`, `section` | Opens the settings or the welcome page |
 | `wipe` | | Deletes keys, counters and the diagnostic log |
 | `site` | | `{ kaldirma }`: whether a page of ours opens after the extension is removed (`SITE_ACIK` and `SITE` in `sw.js`). Its address carries only the version; the pages are `site/kaldirildi/` and `site/en/uninstalled/` |
 
-From the engine: `offscreen-ready`, `packs-changed`, `use` (a service was used), `diag` (the log of this session), `idle`. From a video page: `yt-page` (the engine may load early). To the pages (`target: 'ui'`): `packs` and `session` when they change.
+From the engine: `offscreen-ready`, `packs-changed`, `use` (a service was used), `diag` (the log of this session), `idle`, `voice32` (the 16-bit voice failed on this graphics card and the 32-bit one works; remembered until the browser's next version). From a video page: `yt-page` (the engine may load early). To the pages (`target: 'ui'`): `packs` and `session` when they change.
 
 ## What is stored
 
@@ -114,13 +115,14 @@ From the engine: `offscreen-ready`, `packs-changed`, `use` (a service was used),
 | `theme`, `uiLang` | `'auto'`, `'tr'` | Look and language of the pages and the player |
 | `setup` | `{ done: false }` | `mode` (`yerel`, or `altyazi` for subtitles only), `secim` (the answer to "who should translate": `yerel` only this computer, `bulut` hybrid, `sonra` later), `device` (the last computer check), `done` |
 | `usage`, `diag`, `tips`, `lastUse`, `firstVideo` | | Counters; the last five sessions; hints already shown; for loading early; for the first video |
+| `yenileme` | `false` | Files that setup had already downloaded are missing and on their way (see [Packs](#packs)) |
 | `yenilik` | | The version whose news the user has seen. After an update the popup and the settings show what is new once (`YENILIKLER` in `extension/ui/metin.js`) |
 
 Downloaded packs are in Chrome's Cache Storage, under `dubmotion-paketler`.
 
 ## Packs
 
-The models come in packs, listed in `extension/paketler.json`. In the version in the store the required packs are inside the package, so nothing of ours is downloaded; the optional one is not available there yet. `packs.js` can also download packs: in pieces of 16 MB, each checked with its SHA-256, going on where it stopped after a broken connection or a restart. A file is known by its content, so an update of the list fetches only what changed. `yerel.js` is imported first by the engine and every worker: it answers requests for `/models/…` from the downloaded files, or else from the package. The code that loads a model does not know the difference.
+The models come in packs, listed in `extension/paketler.json`. `packs.js` downloads them from Hugging Face: in pieces of 16 MB, each checked with its SHA-256, going on where it stopped after a broken connection or a restart. A file is known by its content, so an update of the list fetches only what changed. `yerel.js` is imported first by the engine and every worker: it answers requests for `/models/…` from the downloaded files, or else from the package. The code that loads a model does not know the difference.
 
 | Pack | Needed | What |
 |---|---|---|
@@ -131,6 +133,10 @@ The models come in packs, listed in `extension/paketler.json`. In the version in
 
 How they are made and published: [MODELS.md](MODELS.md).
 
+**When a download stops,** the pack is `hata` with a reason (`neden`: `baglanti` the site can't be reached, `sunucu` it answered without the file, `disk` no room, `bozuk` the wrong file) and stays in line: `packs.js` tries again by itself after 15 seconds, then less and less often, and at once when the connection is back. Only after `bozuk` it doesn't, because each try would download megabytes again.
+
+**When files are missing after setup was finished,** that is a renewal, not an unfinished setup. It happens once to everybody who comes from 1.0.0, where the files were inside the package, and later when an update brings a new model. `renew()` in `sw.js` starts the download and sets `yenileme` in the storage until all files are there; the popup and the settings show the percentage. If somebody presses the button meanwhile, `dub-start` answers `yenileniyor`; the player shows how far it is, asks `renewal` every two seconds and starts Turkish when the answer is `bitti`.
+
 | Model | Worker | Runs on |
 |---|---|---|
 | Supertonic (voice) | `tts.worker.js` | Graphics card, ONNX Runtime (`rt/ort`, the `.jsep` files) |
@@ -139,7 +145,7 @@ How they are made and published: [MODELS.md](MODELS.md).
 | tinyasr (listening, language) | `tiny.worker.js` | Processor, an engine of its own (`vendor/tinyasr`) |
 | Whisper (optional) | `asr.worker.js` | Graphics card, Transformers.js with the ONNX Runtime it brings along (`rt/ort-tf`) |
 
-Import `onnxruntime-web/wasm` in a worker that needs no graphics card. With the large runtime, Chrome compiled it once more for the small models, and in our measurement that took more than half of all the memory. The runtime in `rt/ort-tf` is needed for Whisper alone, so the store's package leaves it out.
+Import `onnxruntime-web/wasm` in a worker that needs no graphics card. With the large runtime, Chrome compiled it once more for the small models, and in our measurement that took more than half of all the memory. The runtime in `rt/ort-tf` is needed for Whisper alone, so the package has it only while Whisper is offered (`OPTIONAL_PACKS` in `tools/config.mjs`).
 
 ## Where to change what
 

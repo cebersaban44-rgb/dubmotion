@@ -10,6 +10,7 @@ Dubmotion is a browser extension that dubs YouTube videos into Turkish. It liste
 
 | When | What goes out | To |
 |---|---|---|
+| During setup, and after an update that brings new voice or language files (from version 1.0.1). | The usual request for a file: your IP address, your browser's version, and that it is Dubmotion asking. Nothing about you or the videos you watch, and no cookies | Hugging Face, where the speech models are published ([its privacy policy](https://huggingface.co/privacy)) |
 | When you press the button that gets the browser's Turkish translation pack | The browser downloads the pack itself | The browser's maker; in Chrome, Google |
 | When you dub a video that has captions | A request for that video's captions, from the YouTube page you have open, like the one YouTube's own player makes | YouTube |
 | **Only with your own key** | See the next table | The service you connected |
@@ -44,7 +45,7 @@ Everything below stays in the browser's storage for this extension. Web pages, Y
 - **Counters** of how much of each service you used, to show the time left.
 - **A technical log of the last five videos you dubbed:** the video's address and title, what was said and its translation, timings, errors, and your browser version, memory and processor count. It is never sent by itself. If you add it to a report, it is saved on your computer as a file, and it goes out only if you attach that file yourself. Your keys are not part of it.
 - **Small notes for the pages:** which hints and which news you have already seen.
-- **The speech models**, which come inside the extension.
+- **The speech models**, which are downloaded once during setup. In version 1.0.0 they came inside the extension.
 
 The video's sound is held in memory while it is needed and is not saved. Dubmotion cannot save or export videos, sound or the dubbing.
 
@@ -59,7 +60,7 @@ The video's sound is held in memory while it is needed and is not saved. Dubmoti
 | `www.youtube.com` | Asked at installation. To add the button, read the captions and the sound of the video you dub, and lower the original voice |
 | `api.groq.com`, `api-free.deepl.com`, `api.cloudflare.com` | Asked only when you connect that service. To reach it. Gemini needs no permission |
 | `offscreen` | To make and play the Turkish voice in the background |
-| `storage`, `unlimitedStorage` | To keep your settings and the packs |
+| `storage`, `unlimitedStorage` | To keep your settings and the speech models, about 255 MB |
 | `system.memory` | To check whether your computer has enough memory |
 
 Dubmotion's use of information follows the [Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq), including the Limited Use requirements. We do not sell data, use it for advertising, or let people read it: Dubmotion never gives it to us. What you send us by e-mail we use only to answer you and to fix the problem.
