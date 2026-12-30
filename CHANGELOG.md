@@ -17,10 +17,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The hint on the button shows the shortcut you really have, or none if you have none.
 - Turning the cloud services off, or deleting a key, now works at once, also in the middle of a video: nothing more is sent, and your computer does the rest.
 - A translation service now gets the title of the video and nothing else about the page. Before, the words of a YouTube search could go along with it.
+- In a browser without a translator of its own (Brave), the player no longer offers to download a translation pack that doesn't exist. It asks you to connect a free translation service.
 
 ### Changed
 
 - Dubmotion uses much less memory.
+- We tried Dubmotion in Microsoft Edge and Brave too. Edge needs nothing else; in Brave you connect a free translation service once.
 - The Turkish voice should now also work on older graphics cards, such as the GTX 900 and 1000 series, which only got subtitles before. We haven't been able to try it on such a card yet. If you have one, tell us [how it went](https://github.com/cebersaban44-rgb/dubmotion/discussions).
 - Setup now asks who should translate: **Hybrid**, first a free cloud service and then your computer, or only your computer. You see all four services, what each one does, how much of it is free and how it did in our own test. The same is in the settings, where "Better translation" is now called "Cloud services".
 - The technical log that you can add to a problem report no longer contains playlists, searches or the channels you chose. If you delete the log while a video is being dubbed, it stays deleted.

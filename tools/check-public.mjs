@@ -24,7 +24,7 @@ const RULES = [
 ];
 // E-mail addresses: only our contact address, and only where people look for it. Examples may use example.com.
 export const CONTACT = 'cebersaban44@gmail.com';
-const CONTACT_IN = /^(extension\/ui\/api\.js|(PRIVACY|SUPPORT)(\.tr)?\.md|SECURITY\.md|site\/kaldirildi\.js|site\/(gizlilik|en\/privacy)\/index\.html)$/;
+const CONTACT_IN = /^(extension\/ui\/api\.js|(PRIVACY|SUPPORT)(\.tr)?\.md|SECURITY\.md|site\/kaldirildi\.js|site\/(en\/)?index\.html|site\/(gizlilik|en\/privacy)\/index\.html)$/;
 const OTHERS_TEXT = /^(licenses|vendor)\/|^package-lock\.json$/; // written by others
 export function checkMail(file, text) {
   if (OTHERS_TEXT.test(file)) return [];

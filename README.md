@@ -16,6 +16,7 @@
 
 <p align="center">
   <a href="https://cebersaban44-rgb.github.io/dubmotion/en/">Website</a> ·
+  <a href="docs/ENGINEERING.md">Engineering</a> ·
   <a href="https://github.com/cebersaban44-rgb/dubmotion/issues/new/choose">Report a problem</a> ·
   <a href="README.tr.md">Türkçe</a>
 </p>
@@ -33,10 +34,18 @@
 |---|---|
 | **Who it’s for** | Turkish speakers who want to watch English videos without reading subtitles |
 | **Languages** | English to Turkish. Other source languages are experimental |
-| **Requirements** | Windows, Chrome 138 or later, 8 GB of memory, a capable graphics card |
-| **Size** | About 250 MB, the speech models included. Chrome downloads its own Turkish translation file once |
+| **Requirements** | Windows; Chrome 138 or Edge 148 or later, or a current Brave; 8 GB of memory, a capable graphics card |
+| **Size** | About 250 MB, the speech models included. Chrome and Edge download their own Turkish translation file once |
 | **Price and account** | None |
 | **Data that leaves your computer** | The video’s audio and text stay there unless you add a cloud service |
+
+## Which browser do you use?
+
+<table>
+  <tr><th width="25%">Chrome</th><th width="25%">Edge</th><th width="25%">Brave</th><th width="25%">Is yours missing?</th></tr>
+  <tr><td align="center"><img src="docs/images/tarayici-chrome.svg" width="200" alt="A lit kitchen; the person kneading dough speaks Turkish."></td><td align="center"><img src="docs/images/tarayici-edge.svg" width="200" alt="A lit workshop; the guitar maker speaks Turkish."></td><td align="center"><img src="docs/images/tarayici-brave.svg" width="200" alt="A lit room; a cable with a key at its end runs to the lamp."></td><td align="center"><a href="https://github.com/cebersaban44-rgb/dubmotion/issues/new?template=browser.yml"><img src="docs/images/tarayici-baska.svg" width="200" alt="Tell us: a dark room, the microphone is waiting for you."></a></td></tr>
+  <tr><td align="center" valign="top">138 or later. Nothing else needed.</td><td align="center" valign="top">148 or later. Nothing else needed.</td><td align="center" valign="top">You connect a free translation service once: Gemini, DeepL or Groq.</td><td align="center" valign="top">Firefox, Opera, Vivaldi… <a href="https://github.com/cebersaban44-rgb/dubmotion/issues/new?template=browser.yml">Tell us</a></td></tr>
+</table>
 
 ## Your eyes stay on the video
 
@@ -74,10 +83,22 @@
 </p>
 
 1. **It listens.** It reads the video’s captions if there are any. If not, it turns the audio the player downloads ahead into text.
-2. **It translates.** It uses Chrome’s built-in translator. You can connect a cloud service with your own key.
+2. **It translates.** It uses your browser’s built-in translator. You can connect a cloud service with your own key.
 3. **It speaks.** It makes the Turkish voice on the graphics card and places each sentence where the speaker says it.
 
 More: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## How it got here
+
+The first engine worked, but it was no good to watch with. We measured, dropped the ideas that failed, and rewrote it. In our own tests:
+
+| | Before | Now |
+|---|---|---|
+| When Turkish starts in a video without captions | 11.2 seconds late | in step |
+| Words of the video heard in Turkish | 87% | 99.5% |
+| Memory of the extension at its peak | 2.8 GB | 0.7 GB |
+
+What we measured, which ideas failed and which tests misled us: **[The engineering behind Dubmotion](docs/ENGINEERING.md)**.
 
 ## First the cloud, then your computer
 
@@ -137,7 +158,7 @@ For turning speech into text, we counted the wrong words in 8 English videos. We
 | **Groq** | Turns speech into text, translates when needed | About 105 minutes a day |
 | **Cloudflare** | Turns speech into text, doesn’t translate | By our calculation, about 3.5 hours a day |
 
-You connect a service with your own free key and can turn it off whenever you like. There is one exception: if Chrome’s translator doesn’t work on your computer, you need a service for the translation. Then Turkish stops when the service runs out.
+You connect a service with your own free key and can turn it off whenever you like. There is one exception: if your browser has no translator (Brave) or it doesn’t work on your computer, you need a service for the translation. Then Turkish stops when the service runs out.
 
 </details>
 
@@ -212,7 +233,7 @@ Nobody’s. It is synthetic and chosen from ready-made Turkish voices; the speak
 <summary><b>What stays behind when I remove it?</b></summary>
 <br>
 
-The models, your settings and your keys are deleted with the extension. Chrome’s own translation file stays in Chrome.
+The models, your settings and your keys are deleted with the extension. The browser’s own translation file stays in the browser.
 
 </details>
 

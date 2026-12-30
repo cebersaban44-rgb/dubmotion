@@ -16,6 +16,7 @@
 
 <p align="center">
   <a href="https://cebersaban44-rgb.github.io/dubmotion/">Web sitesi</a> ·
+  <a href="docs/ENGINEERING.tr.md">Mühendisliği</a> ·
   <a href="https://github.com/cebersaban44-rgb/dubmotion/issues/new/choose">Sorun bildir</a> ·
   <a href="README.md">English</a>
 </p>
@@ -33,10 +34,18 @@
 |---|---|
 | **Kime göre** | İngilizce videoları altyazı okumadan izlemek isteyenlere |
 | **Diller** | İngilizceden Türkçeye. Diğer kaynak diller deneme aşamasında |
-| **Gerekenler** | Windows, Chrome 138 ya da üstü, 8 GB bellek, yeterli bir ekran kartı |
-| **Boyut** | Ses ve dil modelleri dahil yaklaşık 250 MB. Chrome kendi Türkçe çeviri dosyasını bir kez indirir |
+| **Gerekenler** | Windows; Chrome 138, Edge 148 ya da üstü, ya da güncel Brave; 8 GB bellek, yeterli bir ekran kartı |
+| **Boyut** | Ses ve dil modelleri dahil yaklaşık 250 MB. Chrome ve Edge kendi Türkçe çeviri dosyasını bir kez indirir |
 | **Ücret ve hesap** | Yok |
 | **Dışarı giden veri** | Bulut servisi eklemezsen videonun sesi ve metni bilgisayarından çıkmaz |
+
+## Tarayıcın hangisi?
+
+<table>
+  <tr><th width="25%">Chrome</th><th width="25%">Edge</th><th width="25%">Brave</th><th width="25%">Seninki yok mu?</th></tr>
+  <tr><td align="center"><img src="docs/images/tarayici-chrome.svg" width="200" alt="Işığı yanan bir mutfak; hamur yoğuran kişi Türkçe konuşuyor."></td><td align="center"><img src="docs/images/tarayici-edge.svg" width="200" alt="Işığı yanan bir atölye; gitar ustası Türkçe konuşuyor."></td><td align="center"><img src="docs/images/tarayici-brave.svg" width="200" alt="Işığı yanan bir oda; lambasına, ucunda anahtar olan bir kablo gidiyor."></td><td align="center"><a href="https://github.com/cebersaban44-rgb/dubmotion/issues/new?template=browser.yml"><img src="docs/images/tarayici-baska.svg" width="200" alt="Bize söyle: ışığı kapalı bir oda, mikrofon seni bekliyor."></a></td></tr>
+  <tr><td align="center" valign="top">138 ya da üstü. Başka bir şey gerekmez.</td><td align="center" valign="top">148 ya da üstü. Başka bir şey gerekmez.</td><td align="center" valign="top">Bir kez ücretsiz bir çeviri servisi bağlarsın: Gemini, DeepL ya da Groq.</td><td align="center" valign="top">Firefox, Opera, Vivaldi… <a href="https://github.com/cebersaban44-rgb/dubmotion/issues/new?template=browser.yml">Bize söyle</a></td></tr>
+</table>
 
 ## Gözün videoda kalır
 
@@ -74,10 +83,22 @@
 </p>
 
 1. **Dinler.** Videonun altyazısı varsa onu okur, yoksa oynatıcının önden indirdiği sesi yazıya çevirir.
-2. **Çevirir.** Chrome’un kendi çevirmenini kullanır. İstersen kendi anahtarınla bir bulut servisi bağlarsın.
+2. **Çevirir.** Tarayıcının kendi çevirmenini kullanır. İstersen kendi anahtarınla bir bulut servisi bağlarsın.
 3. **Söyler.** Türkçe sesi ekran kartında üretir ve cümleyi konuşmayla aynı ana yerleştirir.
 
 Ayrıntısı: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (İngilizce).
+
+## Buraya nasıl geldi
+
+İlk motor çalışıyordu ama izlenmiyordu. Ölçtük, tutmayan fikirleri attık, motoru baştan yazdık. Kendi denemelerimizde:
+
+| | Önce | Şimdi |
+|---|---|---|
+| Altyazısız videoda Türkçe ne zaman başlıyor | 11,2 saniye sonra | aynı anda |
+| Videodaki kelimelerin ne kadarı Türkçe duyuluyor | %87 | %99,5 |
+| Eklentinin belleği, en yüksek anında | 2,8 GB | 0,7 GB |
+
+Neyi nasıl ölçtük, hangi fikirler tutmadı, hangi testler bizi yanılttı: **[Dubmotion’ın mühendisliği](docs/ENGINEERING.tr.md)**.
 
 ## Önce bulut, sonra bilgisayarın
 
@@ -137,7 +158,7 @@ Konuşmayı yazıya dökmede 8 İngilizce videodaki yanlış kelimeleri saydık.
 | **Groq** | Konuşmayı yazıya döker, gerekince çevirir | Günde yaklaşık 105 dakika |
 | **Cloudflare** | Konuşmayı yazıya döker, çeviri yapmaz | Hesabımıza göre günde yaklaşık 3,5 saat |
 
-Servisi kendi ücretsiz anahtarınla bağlarsın, istediğin zaman kapatırsın. Bir istisna var: Chrome’un çevirmeni bilgisayarında çalışmıyorsa çeviri için bir servis gerekir. O zaman servisin hakkı bitince Türkçe de durur.
+Servisi kendi ücretsiz anahtarınla bağlarsın, istediğin zaman kapatırsın. Bir istisna var: tarayıcının çevirmeni yoksa (Brave) ya da bilgisayarında çalışmıyorsa çeviri için bir servis gerekir. O zaman servisin hakkı bitince Türkçe de durur.
 
 </details>
 
@@ -212,7 +233,7 @@ Kimsenin. Yapay olarak üretilir ve hazır Türkçe seslerden seçilir; konuşan
 <summary><b>Kaldırınca geriye ne kalır?</b></summary>
 <br>
 
-Modeller, ayarların ve anahtarların eklentiyle birlikte silinir. Chrome’un kendi çeviri dosyası Chrome’da kalır.
+Modeller, ayarların ve anahtarların eklentiyle birlikte silinir. Tarayıcının kendi çeviri dosyası tarayıcıda kalır.
 
 </details>
 

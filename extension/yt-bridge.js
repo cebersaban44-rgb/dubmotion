@@ -483,9 +483,9 @@
   function mtBanner(engine) {
     const DM = globalThis.DM;
     if (/chrome|bulut/.test(engine || '')) return mtNoted && DM?.closeNote?.();
-    if (mtNoted) return;
+    if (mtNoted || !('Translator' in globalThis)) return; // Brave'de inecek paket yok: motor durunca yt-ui.js servis bağlamayı önerir
     mtNoted = true;
-    DM?.note?.('Çeviri şu an zayıf: Chrome’un Türkçe paketi inmemiş.', [['İndir', async () => {
+    DM?.note?.('Çeviri şu an zayıf: tarayıcının Türkçe paketi inmemiş.', [['İndir', async () => {
       try {
         if (!('Translator' in self)) throw new Error('yok');
         const p = Translator.create({ sourceLanguage: 'en', targetLanguage: 'tr' });
