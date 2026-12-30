@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dubmotion</title>
+<link rel="icon" href="simge.svg">
+<link rel="stylesheet" href="ortak.css">
+<style>
+  /* Chrome penceresi en çok 800×600; genişlik sabit, yükseklik içerik kadar. */
+  html, body { background: var(--yuzey); }
+  body { width: 360px; }
+  main { display: flex; flex-direction: column; max-height: 600px; overflow-y: auto; padding: 16px 20px 4px; }
+  .ust { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; line-height: 20px; }
+  .baslik { margin-top: 14px; }
+  .baslik h1 { font-size: 16px; font-weight: 600; line-height: 22px; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .baslik p { margin-top: 2px; font-size: 14px; line-height: 20px; color: var(--ikinci); text-wrap: pretty; }
+  .asil { margin-top: 16px; }
+  .calisan { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; font-weight: 600; }
+  .uyari { display: flex; gap: 8px; margin-top: 10px; font-size: 14px; line-height: 20px; }
+  .uyari.once { margin: 0 0 12px; font-weight: 500; }
+  .blok { margin-top: 16px; }
+  .blok > span { display: block; margin-bottom: 6px; font-size: 13px; line-height: 18px; color: var(--ikinci); }
+  .blok .bol label { padding: 4px 6px; font-size: 13px; }
+  .blok p { margin-top: 6px; font-size: 13px; line-height: 18px; color: var(--ikinci); }
+  .hak { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; margin-top: 16px; font-size: 13px; line-height: 18px; }
+  .bozuk { justify-content: flex-start; width: 100%; min-height: 44px; margin: 8px 0 -8px; padding: 0 !important; font-size: 14px; font-weight: 500; text-align: left; }
+  .bozuk span { flex: 1; }
+  .inen { margin-top: 8px; font-size: 14px; line-height: 20px; color: var(--ikinci); }
+  .resim { display: flex; justify-content: center; margin-top: 16px; padding: 14px; border-radius: 12px; background: var(--yuzey2); }
+  .ayak { display: flex; justify-content: space-between; margin-top: 16px; border-top: 1px solid var(--cizgi); }
+  .ayak .dugme { min-height: 44px; padding: 0; font-size: 14px; font-weight: 500; }
+</style>
+</head>
+<body>
+<main id="kok"></main>
+<script type="module" src="pencere.js"></script>
+</body>
+</html>

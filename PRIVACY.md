@@ -1,0 +1,68 @@
+# Privacy policy
+
+*Türkçe: [PRIVACY.tr.md](PRIVACY.tr.md).*
+
+Last changed: 30 December 2026 (draft, before the first release).
+
+Dubmotion is a Chrome extension that dubs YouTube videos into Turkish. It listens, translates and speaks on your own computer. There is no account, no usage statistics and no server of ours: we receive nothing from you. What you watch leaves your computer only if you connect a cloud service with your own key.
+
+## When Dubmotion goes online
+
+| When | What goes out | To |
+|---|---|---|
+| During setup, and when you add a pack | A request for the pack's files. GitHub sees your IP address, as with any download, and cannot tell which videos you watch | GitHub |
+| When you press the button that gets Chrome's Turkish translation pack | Chrome downloads the pack itself | Google, by Chrome |
+| When you dub a video that has captions | A request for that video's captions, from the YouTube page you have open, like the one YouTube's own player makes | YouTube |
+| **Only with your own key** | See the next table | The service you connected |
+| When you choose **Send on GitHub** in **Report a problem** | The text you see in the form. Nothing is sent until you press **Create** on GitHub. Reports there are public | GitHub |
+
+It makes no other connections.
+
+### Cloud services you connect yourself
+
+All of them are off until you paste your own key, and you can turn them off again with one switch.
+
+| Service | What it receives while a video is being dubbed |
+|---|---|
+| **Groq** | Pieces of the video's sound, when the video has no captions written by a person. If it is also translating: the text of the speech, the sentences before it with their Turkish, and the video's title |
+| **DeepL** | The text of the speech, the sentences before it, and the video's title |
+| **Gemini** (Google) | The text of the speech, the sentences before it with their Turkish, and the video's title |
+| **Cloudflare** | Pieces of the video's sound, when the video has no captions written by a person |
+
+- The sound is the video's. Dubmotion never uses your microphone.
+- Your key goes only to the service it belongs to: with each request, when you test it, and, for DeepL, to ask how much of your monthly allowance is left.
+- The services do not receive the video's address or your name from Dubmotion. They know whose key it is, and they see your IP address.
+- Each service has its own privacy policy. Some free plans allow the company to use what you send to improve its models.
+
+## What is kept on your computer
+
+Everything below stays in Chrome's storage for this extension. Web pages, YouTube included, cannot read it.
+
+- **Your settings**, the names of the channels you chose to dub always, and when you agreed to use each service.
+- **Your keys, encrypted.** Dubmotion's own pages show only the last four characters. What unlocks them is in the same Chrome profile, so they are not lying around as plain text, but somebody who controls your computer account or has a copy of that profile could still get them.
+- **Counters** of how much of each service you used, to show the time left.
+- **A technical log of the last five videos you dubbed:** the video's address and title, what was said and its translation, timings, errors, and your browser version, memory and processor count. It is never sent by itself. You can save it as a file and decide whether to share it. Your keys are not part of it.
+- **The downloaded packs.**
+
+The video's sound is held in memory while it is needed and is not saved. Dubmotion cannot save or export videos, sound or the dubbing.
+
+## Deleting it
+
+**Settings › Privacy and storage** has a button for each: delete the technical log, delete the service keys, reset the settings (your channels too). **Remove Dubmotion** there, or removing the extension in Chrome, deletes everything, the packs included.
+
+## Why it asks for these permissions
+
+| Permission | Why |
+|---|---|
+| `www.youtube.com` | Asked at installation. To add the button, read the captions and the sound of the video you dub, and lower the original voice |
+| `github.com`, `release-assets.githubusercontent.com` | To download the packs |
+| `api.groq.com`, `api-free.deepl.com`, `api.cloudflare.com` | Asked only when you connect that service. To reach it. Gemini needs no permission |
+| `offscreen` | To make and play the Turkish voice in the background |
+| `storage`, `unlimitedStorage` | To keep your settings and the packs |
+| `system.memory` | To check whether your computer has enough memory |
+
+Dubmotion's use of information follows the [Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq), including the Limited Use requirements. We do not sell data, use it for advertising, or let people read it: we never have it.
+
+## Changes and questions
+
+Changes to this text are listed in the [changelog](CHANGELOG.md), and its [history](https://github.com/cebersaban44-rgb/dubmotion/commits/main/PRIVACY.md) is public. Questions go to [Discussions](https://github.com/cebersaban44-rgb/dubmotion/discussions/categories/q-a); for something private, use [the private report form](https://github.com/cebersaban44-rgb/dubmotion/security/advisories/new).

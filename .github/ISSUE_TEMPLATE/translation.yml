@@ -1,0 +1,72 @@
+name: Wrong translation or voice / Yanlış çeviri ya da ses
+description: The Turkish says something else, is read wrongly, or the voice doesn't fit. / Türkçesi başka bir şey söylüyor, yanlış okunuyor ya da ses uymuyor.
+title: "[Turkish] "
+labels: ["translation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Write in English or Turkish. *Türkçe yazabilirsiniz.*
+
+        We don't fix single videos. Each example shows which rule is wrong for all of them, so the exact sentence matters most. *Tek tek video düzeltmiyoruz. Her örnek, bütün videolarda neyin yanlış gittiğini gösteriyor; o yüzden en önemlisi cümlenin kendisi.*
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is wrong? / Yanlış olan ne?
+      options:
+        - The meaning is wrong / Anlam yanlış
+        - Something was left out / Bir şey atlanmış
+        - It is correct but sounds unnatural / Doğru ama doğal değil
+        - A name, number or word is read wrongly / Bir ad, sayı ya da sözcük yanlış okunuyor
+        - A man's voice for a woman, or the other way round / Kadına erkek sesi ya da tersi
+        - Two people have the same voice, or one person has two / İki kişiye aynı ses ya da bir kişiye iki ses
+        - Too fast or too slow / Çok hızlı ya da çok yavaş
+        - Something else / Başka bir şey
+    validations:
+      required: true
+  - type: input
+    id: video
+    attributes:
+      label: Video and minute / Video ve dakikası
+      placeholder: https://www.youtube.com/watch?v=… 3:20
+    validations:
+      required: true
+  - type: textarea
+    id: original
+    attributes:
+      label: What is said in the video? / Videoda ne söyleniyor?
+      description: The sentence in its own language, as well as you can. / Cümlenin aslı, duyabildiğiniz kadarıyla.
+    validations:
+      required: false
+  - type: textarea
+    id: turkish
+    attributes:
+      label: What did Dubmotion say? / Dubmotion ne dedi?
+    validations:
+      required: true
+  - type: textarea
+    id: better
+    attributes:
+      label: What should it say? / Nasıl olmalıydı?
+    validations:
+      required: false
+  - type: dropdown
+    id: translator
+    attributes:
+      label: Which translator was used? / Hangi çevirmen kullanıldı?
+      description: If you never added a key, it is Chrome's own. / Hiç anahtar eklemediyseniz Chrome'un kendi çevirmenidir.
+      options:
+        - Chrome (no keys) / Chrome (anahtarsız)
+        - DeepL
+        - Gemini
+        - Groq
+        - I don't know / Bilmiyorum
+    validations:
+      required: false
+  - type: input
+    id: version
+    attributes:
+      label: Dubmotion version / Dubmotion sürümü
+      placeholder: "1.0.0"
+    validations:
+      required: true

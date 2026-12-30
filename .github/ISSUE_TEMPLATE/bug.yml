@@ -1,0 +1,77 @@
+name: Something doesn't work / Bir şey çalışmıyor
+description: Dubbing doesn't start, stops, lags or slows the video down. / Dublaj başlamıyor, duruyor, geç kalıyor ya da videoyu yavaşlatıyor.
+title: "[Problem] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Write in English or Turkish. *Türkçe yazabilirsiniz.*
+
+        The quickest way is from the extension: **Settings › Help › Report a problem** fills in most of this form. *En kolayı eklentiden: **Ayarlar › Yardım › Sorun bildir** formun çoğunu kendisi doldurur.*
+
+        Everything you write here is public. Never paste an API key. *Burada yazdığınız her şeyi herkes görür. Anahtarlarınızı asla yapıştırmayın.*
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened? / Ne oldu?
+      description: What did you do, and what did you see or hear? / Ne yaptınız, ne gördünüz ya da duydunuz?
+    validations:
+      required: true
+  - type: input
+    id: video
+    attributes:
+      label: Video and minute / Video ve dakikası
+      description: The link, and the minute if it happens at one place. Leave it empty if you'd rather not share it. / Bağlantı ve bir yerde oluyorsa dakikası. Paylaşmak istemezseniz boş bırakın.
+      placeholder: https://www.youtube.com/watch?v=… 3:20
+    validations:
+      required: false
+  - type: dropdown
+    id: always
+    attributes:
+      label: Does it happen again? / Yine oluyor mu?
+      options:
+        - Every time, on every video / Her seferinde, her videoda
+        - Every time, on this video / Her seferinde, bu videoda
+        - Sometimes / Bazen
+        - It happened once / Bir kez oldu
+    validations:
+      required: false
+  - type: input
+    id: version
+    attributes:
+      label: Dubmotion and Chrome version / Dubmotion ve Chrome sürümü
+      description: "Dubmotion: Settings › Help. Chrome: chrome://version. / Dubmotion: Ayarlar › Yardım."
+      placeholder: Dubmotion 1.0.0, Chrome 149
+    validations:
+      required: true
+  - type: input
+    id: computer
+    attributes:
+      label: Graphics card and memory / Ekran kartı ve bellek
+      description: "Settings › Help names the card. / Kartın adı Ayarlar › Yardım bölümünde yazar."
+      placeholder: NVIDIA GTX 1650, 16 GB
+    validations:
+      required: false
+  - type: dropdown
+    id: services
+    attributes:
+      label: Do you use your own API keys? / Kendi anahtarınızı kullanıyor musunuz?
+      multiple: true
+      options:
+        - No, everything on my computer / Hayır, her şey bilgisayarımda
+        - Groq
+        - DeepL
+        - Gemini
+        - Cloudflare
+    validations:
+      required: false
+  - type: textarea
+    id: details
+    attributes:
+      label: Technical log / Teknik kayıt
+      description: |
+        Optional. **Report a problem** saves it on your computer when you tick it; drag it here. It holds the links, titles and spoken text of the last five videos you dubbed, so look it over first.
+        İsteğe bağlı. **Sorun bildir** bölümünde işaretlerseniz dosya bilgisayarınıza iner, buraya sürükleyin. İçinde dublajladığınız son beş videonun bağlantısı, adı ve konuşma metni var; göndermeden önce bakın.
+    validations:
+      required: false

@@ -1,0 +1,84 @@
+{
+  "manifest_version": 3,
+  "name": "__MSG_ad__",
+  "default_locale": "tr",
+  "version": "1.0.0",
+  "description": "__MSG_ozet__",
+  "permissions": [
+    "offscreen",
+    "storage",
+    "unlimitedStorage",
+    "system.memory"
+  ],
+  "host_permissions": [
+    "https://www.youtube.com/*"
+  ],
+  "optional_host_permissions": [
+    "https://api.groq.com/*",
+    "https://api-free.deepl.com/*",
+    "https://api.cloudflare.com/*"
+  ],
+  "background": {
+    "service_worker": "sw.js"
+  },
+  "action": {
+    "default_title": "Dubmotion",
+    "default_popup": "ui/pencere.html",
+    "default_icon": {
+      "16": "icons/simge-16.png",
+      "32": "icons/simge-32.png"
+    }
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.youtube.com/*"
+      ],
+      "js": [
+        "yt-mse.js"
+      ],
+      "world": "MAIN",
+      "run_at": "document_start",
+      "all_frames": false
+    },
+    {
+      "matches": [
+        "https://www.youtube.com/*"
+      ],
+      "js": [
+        "yt-main.js"
+      ],
+      "world": "MAIN",
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://www.youtube.com/*"
+      ],
+      "js": [
+        "yt-bridge.js",
+        "yt-ui.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "options_page": "ui/ayarlar.html",
+  "icons": {
+    "16": "icons/simge-16.png",
+    "32": "icons/simge-32.png",
+    "48": "icons/simge-48.png",
+    "128": "icons/simge-128.png"
+  },
+  "commands": {
+    "dublaj-ac-kapa": {
+      "suggested_key": {
+        "default": "Alt+T"
+      },
+      "description": "__MSG_komut__"
+    }
+  },
+  "minimum_chrome_version": "138"
+}

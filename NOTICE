@@ -1,0 +1,24 @@
+Dubmotion
+Copyright (c) 2026 The Dubmotion contributors
+
+Dubmotion's own code is licensed under either of the Apache License, Version
+2.0 (LICENSE-APACHE) or the MIT license (LICENSE-MIT), at your option.
+
+This choice covers the code only. The speech models Dubmotion downloads, and
+the libraries in its package, keep their own licenses. One of them, the
+Turkish voice (Supertonic 3), is under the OpenRAIL-M license, which does not
+allow some uses. All of them are listed in THIRD_PARTY_NOTICES.md.
+
+
+Independent project
+
+Dubmotion is an independent project. It is not affiliated with, endorsed by or
+sponsored by YouTube, Google, Supertone, Groq, DeepL, Cloudflare or any other
+company named in this repository. Product names and trademarks belong to their
+owners and are used only to say what Dubmotion works with.
+
+
+Computer-made voices
+
+The Turkish speech you hear in Dubmotion is made by a computer. It is not the
+voice of the people in the video, and the translation can contain mistakes.

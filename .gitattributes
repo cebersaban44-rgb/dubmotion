@@ -1,0 +1,7 @@
+# Text files are stored and checked out with LF on every platform, so the
+# checks and the built package see the same bytes on Windows and on GitHub.
+* text=auto eol=lf
+*.wasm binary
+*.png binary
+*.webp binary
+*.gz binary

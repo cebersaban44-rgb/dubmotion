@@ -1,0 +1,71 @@
+# Checks every pull request and every merge into main, and builds the
+# extension the same way a release does. Branch protection requires the
+# "Checks and build" job before a pull request can be merged.
+#
+# The same checks run on your computer: npm test, npm run check, npm run build.
+#
+# Actions are pinned to commit SHAs (the release is in the comment next to
+# each); Dependabot proposes updates (.github/dependabot.yml).
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch or pull request cancels the run in progress.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Checks and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+
+      # These two need only Node, so they run first and fail fast.
+      - name: Nothing private in the repository
+        run: node tools/check-public.mjs
+
+      - name: Versions agree
+        run: node tools/check-version.mjs
+
+      # Packages' install scripts don't run: nothing in the build needs them.
+      - name: Install
+        run: npm ci --ignore-scripts
+
+      - name: Tests
+        run: npm test
+
+      # Makes dist/extension, the folder a release zips.
+      - name: Build
+        # --local until the speech models have their public address (MODEL_BASE in tools/config.mjs).
+        run: npm run build -- --local
+
+      # The permissions, the model address, the notices and the size of what
+      # users would get (tools/package.mjs).
+      - name: The package is fit to publish
+        run: node tools/package.mjs dist/extension
+
+      # To try a pull request: download it, unzip it, and "Load unpacked".
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dubmotion-test-build
+          path: dist/extension
+          if-no-files-found: error
+          retention-days: 14

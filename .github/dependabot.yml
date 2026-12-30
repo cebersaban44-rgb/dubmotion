@@ -1,0 +1,30 @@
+# Weekly updates. Minor and patch updates arrive as one pull request; major
+# ones come one by one, because they need reading. The speech engines are left
+# out: a new ONNX Runtime or transformers.js can change speed and sound, so
+# they are raised by hand, after listening tests.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "deps"
+    groups:
+      minor-patch:
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: onnxruntime-web
+        update-types: [version-update:semver-major, version-update:semver-minor, version-update:semver-patch]
+      - dependency-name: "@huggingface/transformers"
+        update-types: [version-update:semver-major, version-update:semver-minor, version-update:semver-patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "ci"
+    groups:
+      actions:
+        update-types: [minor, patch]

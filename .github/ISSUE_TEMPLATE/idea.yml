@@ -1,0 +1,32 @@
+name: Idea / Öneri
+description: Something Dubmotion could do, or do better. / Dubmotion'ın yapabileceği ya da daha iyi yapabileceği bir şey.
+title: "[Idea] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Write in English or Turkish. *Türkçe yazabilirsiniz.*
+
+        Would you like to build it yourself? Wait until we have agreed on the approach here: see [Contributing](https://github.com/cebersaban44-rgb/dubmotion/blob/main/CONTRIBUTING.md). *Kendiniz yapmak isterseniz önce burada nasıl yapılacağında anlaşalım.*
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like Dubmotion to do? / Dubmotion ne yapsın istersiniz?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: When would you use it? / Ne zaman kullanırdınız?
+    validations:
+      required: false
+  - type: dropdown
+    id: build
+    attributes:
+      label: Would you like to build it? / Kendiniz yapmak ister misiniz?
+      options:
+        - No / Hayır
+        - Yes, once we've agreed on the approach / Evet, nasıl yapılacağında anlaşınca
+    validations:
+      required: false

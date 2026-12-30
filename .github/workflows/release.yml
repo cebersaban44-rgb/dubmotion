@@ -1,0 +1,192 @@
+# A version tag becomes a release:
+#
+#   tag v1.2.0 -> the zip is built here -> a DRAFT GitHub release
+#              -> the owner tries the zip and approves (store.yml)
+#              -> the same zip goes to the Chrome Web Store for review
+#              -> the GitHub release is published
+#              -> Google approves, and Chrome updates everybody by itself
+#
+# The tag must be "v" + the version in package.json and the manifest, be on
+# main, and have a section in CHANGELOG.md and CHANGELOG.tr.md. How to make
+# one: docs/RELEASING.md.
+#
+# A test version (v1.2.0-beta.1) only gets a draft on GitHub, marked as a
+# pre-release. It never goes to the store; publish the draft by hand.
+#
+# The zip is only ever built here, never uploaded from somebody's computer,
+# and it carries a signed statement of the commit it was built from. Anyone
+# can check it:
+#   gh attestation verify dubmotion-1.2.0.zip --repo cebersaban44-rgb/dubmotion
+#
+# No secrets are used in this file. The store's are in store.yml.
+name: Release
+
+on:
+  push:
+    # Models have their own tags (models-v1) and workflow (models.yml).
+    tags: ["v[0-9]*"]
+
+permissions:
+  contents: read
+
+# A second run of the same tag waits: it never stops one that is uploading.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build the zip
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+    steps:
+      # The whole history, so the next step can see main.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: The tag is on main
+        run: |
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::$GITHUB_REF_NAME points to a commit that is not on main."
+            exit 1
+          fi
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          # A release is built from scratch, without anything from earlier runs.
+          package-manager-cache: false
+
+      - name: Version, tag and changelogs agree
+        id: version
+        run: node tools/check-version.mjs --tag "$GITHUB_REF_NAME" --notes "$RUNNER_TEMP/notes.md"
+
+      - name: Nothing private in the repository
+        run: node tools/check-public.mjs
+
+      - name: Install
+        run: npm ci --ignore-scripts
+
+      - name: Tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: The package is fit to publish
+        run: node tools/package.mjs dist/extension
+
+      # Sorted names, one fixed date and no extra fields: the same commit
+      # gives the same zip, so its checksum can be compared.
+      - name: Zip and checksum
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          zip="dubmotion-$VERSION.zip"
+          stamp="$(TZ=UTC0 git log -1 --date=format-local:%Y%m%d%H%M.%S --format=%cd)"
+          find dist/extension -exec env TZ=UTC0 touch -t "$stamp" {} +
+          (cd dist/extension && find . -type f | LC_ALL=C sort | TZ=UTC0 zip -X -q "../$zip" -@)
+          (cd dist && sha256sum "$zip" | tee SHA256SUMS.txt)
+          {
+            cat "$RUNNER_TEMP/notes.md"
+            echo
+            echo "SHA-256 of \`$zip\`: \`$(cut -d ' ' -f 1 dist/SHA256SUMS.txt)\`"
+          } > dist/notes.md
+
+      - name: Signed statement of where the zip comes from
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: dist/dubmotion-*.zip
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: |
+            dist/dubmotion-*.zip
+            dist/SHA256SUMS.txt
+            dist/notes.md
+          if-no-files-found: error
+
+  draft:
+    name: Draft the GitHub release
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSION: ${{ needs.build.outputs.version }}
+      PRERELEASE: ${{ needs.build.outputs.prerelease }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: release
+
+      # A re-run refreshes the draft. A published release is never touched.
+      - name: Draft
+        run: |
+          tag="v$VERSION"
+          files=("release/dubmotion-$VERSION.zip" release/SHA256SUMS.txt)
+          if draft="$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null)"; then
+            if [ "$draft" != true ]; then
+              echo "::error::$tag is already published. Raise the version for a new release."
+              exit 1
+            fi
+            gh release edit "$tag" --title "Dubmotion $VERSION" --notes-file release/notes.md --prerelease="$PRERELEASE"
+            gh release upload "$tag" "${files[@]}" --clobber
+          else
+            gh release create "$tag" --draft --verify-tag --title "Dubmotion $VERSION" \
+              --notes-file release/notes.md --prerelease="$PRERELEASE" "${files[@]}"
+          fi
+          {
+            echo "### Dubmotion $VERSION is drafted"
+            echo
+            echo "1. Download the zip from the [draft]($(gh release view "$tag" --json url --jq .url)), unzip it, load it with **Load unpacked** and watch a video with it."
+            if [ "$PRERELEASE" = true ]; then
+              echo "2. A test version stays off the store: publish the draft by hand."
+            else
+              echo "2. If it works, open this run and select **Review deployments › Approve**. That sends the zip to the store and publishes this release."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # Waits for the owner's approval (the chrome-web-store environment).
+  store:
+    name: Chrome Web Store
+    needs: [build, draft]
+    if: needs.build.outputs.prerelease == 'false'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/store.yml
+    with:
+      version: ${{ needs.build.outputs.version }}
+
+  # Only after the store took the zip, so a rejected upload leaves a draft.
+  publish:
+    name: Publish the GitHub release
+    needs: [build, store]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: v${{ needs.build.outputs.version }}
+        run: |
+          gh release edit "$TAG" --draft=false --latest
+          echo "Published: $(gh release view "$TAG" --json url --jq .url)" >> "$GITHUB_STEP_SUMMARY"

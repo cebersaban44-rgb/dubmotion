@@ -1,0 +1,87 @@
+# Sends a release's zip to the Chrome Web Store, after the owner has approved.
+#
+#   - release.yml calls it for every version tag. The Submit job waits until
+#     the owner selects "Review deployments › Approve" on the run.
+#   - "Run workflow" only shows what the store says: which version is
+#     published, which one is in review. It sends nothing, but it asks for the
+#     same approval, because it reads the same secret.
+#
+# Google reviews every version, usually within a few days. Once it has
+# approved, the store publishes it by itself and Chrome updates everybody.
+#
+# Set up once (docs/RELEASING.md), in Settings › Environments ›
+# chrome-web-store:
+#   - Required reviewers: the owner. "Prevent self-review" stays off, or the
+#     owner could not approve their own tag.
+#   - Deployment branches and tags: the tag pattern v* and the branch main.
+#   - Secret CWS_SERVICE_ACCOUNT_JSON: the key of a Google service account
+#     that is linked to the publisher in the developer dashboard.
+#   - Variables CWS_PUBLISHER_ID and CWS_ITEM_ID: from the dashboard. They
+#     are not secret.
+#
+# The very first version is uploaded by hand: the item, its texts, pictures
+# and privacy answers are made in the dashboard. Until the secret is set, the
+# Submit job says so and ends well, and the zip is uploaded by hand.
+name: Chrome Web Store
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: Version to submit, such as 1.2.0 (the zip is in the calling run)
+        required: true
+        type: string
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One at a time, whatever the version: the store has a single place in review.
+concurrency:
+  group: chrome-web-store
+  cancel-in-progress: false
+
+jobs:
+  submit:
+    name: ${{ inputs.version && 'Submit for review' || 'Status' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: chrome-web-store
+      url: https://chrome.google.com/webstore/devconsole
+    steps:
+      # Only the script; nothing is installed or built next to the secret.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: tools
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Status
+        if: ${{ !inputs.version }}
+        env:
+          CWS_SERVICE_ACCOUNT_JSON: ${{ secrets.CWS_SERVICE_ACCOUNT_JSON }}
+          CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
+          CWS_ITEM_ID: ${{ vars.CWS_ITEM_ID }}
+        run: node tools/chrome-store.mjs status
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: ${{ inputs.version }}
+        with:
+          name: release
+          path: release
+
+      - name: Submit
+        if: ${{ inputs.version }}
+        env:
+          CWS_SERVICE_ACCOUNT_JSON: ${{ secrets.CWS_SERVICE_ACCOUNT_JSON }}
+          CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
+          CWS_ITEM_ID: ${{ vars.CWS_ITEM_ID }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          (cd release && sha256sum --check SHA256SUMS.txt)
+          node tools/chrome-store.mjs submit "release/dubmotion-$VERSION.zip" "$VERSION"

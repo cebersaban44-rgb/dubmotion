@@ -1,0 +1,42 @@
+# Dependencies and builds
+node_modules/
+/dist/
+/runtime/
+.vite/
+*.tsbuildinfo
+
+# Secrets: never in the repository, not even once
+.env
+.env.*
+*.pem
+*service-account*.json
+
+# Models: released separately (see "Models" in CONTRIBUTING.md)
+/models/
+*.onnx
+*.gguf
+*.tzf
+*.tzf.gz
+*.bin.gz
+*.safetensors
+
+# Test runs, recordings and other people's videos
+/results/
+/data/
+/test-media/
+*.wav
+*.mp3
+*.mp4
+*.webm
+*.opus
+.chrome-profile*/
+
+# Packages
+*.zip
+*.crx
+
+# Tools and operating systems
+.claude/
+*.log
+Thumbs.db
+.DS_Store

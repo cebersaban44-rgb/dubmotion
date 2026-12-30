@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions and help / Sorular ve yardım
+    url: https://github.com/cebersaban44-rgb/dubmotion/discussions/categories/q-a
+    about: Ask how something works or get help with a setup. / Bir şeyin nasıl çalıştığını sorun, kurulumda yardım alın.
+  - name: Security problem / Güvenlik sorunu
+    url: https://github.com/cebersaban44-rgb/dubmotion/security/advisories/new
+    about: Please report it privately, not as a public issue. / Herkese açık kayıt açmayın, buradan gizli bildirin.
