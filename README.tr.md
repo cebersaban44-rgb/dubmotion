@@ -82,7 +82,7 @@
   </picture>
 </p>
 
-1. **Dinler.** Videonun altyazısı varsa onu okur, yoksa oynatıcının önden indirdiği sesi yazıya çevirir.
+1. **Dinler.** Videonun insan eliyle yazılmış İngilizce altyazısı varsa onu okur, yoksa oynatıcının önden indirdiği sesi yazıya çevirir.
 2. **Çevirir.** Tarayıcının kendi çevirmenini, o yoksa inen çeviri modelini kullanır. İstersen kendi anahtarınla bir bulut servisi bağlarsın.
 3. **Söyler.** Türkçe sesi ekran kartında üretir ve cümleyi konuşmayla aynı ana yerleştirir.
 

@@ -130,7 +130,7 @@ The models come in packs, listed in `extension/paketler.json`. `packs.js` downlo
 | `yardimci` | Yes | Speech detection, speakers, English names |
 | `dinleme-en` | Yes | Listening: English, Russian, Ukrainian, and telling languages apart |
 | `ceviri` | Only in a browser without a translator of its own | English to Turkish (QuickMT) |
-| `whisper-en` | No; not offered in 1.0.1 | Better understanding of English |
+| `whisper-en` | No; not offered, too heavy for most computers | Better understanding of English |
 
 How they are made and published: [MODELS.md](MODELS.md).
 

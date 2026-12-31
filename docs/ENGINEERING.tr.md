@@ -102,7 +102,7 @@ Bir işe aday olan modelleri aynı malzemeyle denedik.
 | İş | Deneme | Sonuç |
 |---|---|---|
 | Ses | 40 cümle bir tanıyıcıyla denetlendi, sonra kör dinleme yapıldı | Supertonic 3 ilk sesimizi 7'ye 2 yendi. Onun kadar az hata yapan başka bir model ona 9'a 1 kaybetti; demek ki ses yalnız hata sayısıyla seçilmiyor |
-| Dinleme | 8 video, 100 kelimede yanlış | Bulutta Whisper large 5,2, Whisper small 6,1, tinyasr 8,9, eski Moonshine düzenimiz 17,3. tinyasr'ı aldık: 33 MB kadar, ekran kartı da istemiyor |
+| Dinleme | 8 video, 100 kelimede yanlış | Bulutta Whisper large 5,2, Whisper small 6,1, tinyasr 8,9, eski Moonshine düzenimiz 17,3. tinyasr'ı aldık: 33 MB kadar, ekran kartı da istemiyor. Whisper small tarayıcıda belleği üçe katladı (0,7'den 2,1 GB'a), o yüzden almadık |
 | Çeviri | 72 cümle; puanı, çevirinin kime ait olduğunu bilmeyen yapay zekâ hakemleri verdi | Gemini 3 Flash 90,9, DeepL 88,0, Chrome 75,8. Kendi bilgisayarımızda çalışan en iyi küçük model 80,5 aldı, ama 15 cümle için iki dakika istedi |
 
 Çoğu, geldiği hâliyle işimize uymadı:
@@ -125,7 +125,7 @@ Kadın sesi mi erkek sesi mi sorusuna, sesli kitaplardan öğrenmiş bir sınıf
 
 ## 7. Hak bitince ya da ekran kartı çökünce
 
-Ücretsiz bir bulut servisi bağlarsan Dubmotion hibrit çalışır: önce servis, olmazsa bilgisayarın. Cevap 1,2 ile 2,5 saniye içinde gelmezse sıradaki servise de sorulur. En çok 3,5 saniye sonra cümleyi Chrome'un çevirmeni alır.
+Ücretsiz bir bulut servisi bağlarsan Dubmotion hibrit çalışır: önce servis, olmazsa bilgisayarın. Cevap 1,2 ile 2,5 saniye içinde gelmezse sıradaki servise de sorulur. En çok 3,5 saniye sonra cümleyi bilgisayarındaki çevirmen alır.
 
 **En yüksek puan her zaman en iyi seçim değil.** Gemini Flash-Lite, DeepL'den biraz yüksek puan almıştı. Altyazısız videolardan alınan 72 gerçek istekte DeepL hiç hata vermedi, Flash-Lite 39 denemenin 14'ünde verdi. Vaktin dar olduğu yerde önce DeepL'e soruyoruz.
 

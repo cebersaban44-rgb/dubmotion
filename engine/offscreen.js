@@ -3,7 +3,7 @@
 //  - Yoksa: önden ses modu (oynatıcının önden indirdiği ses yazıya çevrilir).
 import './yerel.js';
 import { syllables } from './shorten.js';
-import { onPacks, packGet, packList, packPause, packRemove, requiredReady } from './packs.js';
+import { hasHalf, onPacks, packGet, packList, packPause, packRemove, requiredReady } from './packs.js';
 import { CFG, LOGS, dropWorker, log, rpc, sleep, within } from './common.js';
 import { createCloudMt } from './cloud-mt.js';
 import { createCloudAsr } from './cloud-asr.js';
@@ -275,14 +275,18 @@ function aheadSlack() {
   return tr.cursor - now;
 }
 // Whisper isteğe bağlı pakettir ("İngilizcede daha iyi anlama"); yoksa her pencereyi hızlı tanıyıcı (tinyasr) işler.
-const hasWhisper = () => fetch(`/models/${CFG.aheadAsr.model}/config.json`, { method: 'HEAD' }).then((r) => r.ok).catch(() => false);
+// 16 bitlik hesap isteyen modeldir: yapamayan ya da 16 bitlik sesi çöken kartta denenmez. İki kez açılmazsa bu oturumda bırakılır.
+const hasWhisper = async () =>
+  !M.whisperFailed && CFG.tts.supertonic.precision !== 'fp32' && (await hasHalf()) &&
+  fetch(`/models/${CFG.aheadAsr.model}/config.json`, { method: 'HEAD' }).then((r) => r.ok).catch(() => false);
 const whisperWaiters = [];
 const onWhisperReady = (fn) => (M.whisperW ? fn(M.whisperW) : whisperWaiters.push(fn));
 async function whisperLoop() {
   if (M.whisperW || M.whisperLooping) return;
   M.whisperLooping = true;
   try {
-    while (!M.whisperW) {
+    let fails = 0;
+    while (!M.whisperW && !M.whisperFailed) {
       if (aheadSlack() < (M.whisperAborted ? 45 : WHISPER_START_SLACK) || performance.now() < (M.whisperRetryAt || 0)) {
         M.whisperDeferred = (M.whisperDeferred || 0) + 1;
         await sleep(300);
@@ -310,7 +314,8 @@ async function whisperLoop() {
       } catch (err) {
         w.terminate();
         log('Whisper yüklenemedi', err);
-        await sleep(10000);
+        if (++fails >= 2) M.whisperFailed = true; // hızlı tanıyıcı işi sürdürür
+        else await sleep(10000);
       } finally {
         clearInterval(watch);
       }
@@ -584,7 +589,7 @@ async function startAheadMode(msg, reason) {
   const fl = S.flags || msg?.flags || '';
   if (fl.includes('dublaj-hold') || (CFG.dub.startHold && !fl.includes('nohold'))) tr.lookBack = D_HOLD_LOOKBACK;
   if (!asrW && !onlyTiny && isEn()) {
-    onWhisperReady((w) => S?.engine === e && tr.useWhisper(w, CFG.aheadAsr.model));
+    onWhisperReady((w) => w && S?.engine === e && tr.useWhisper(w, CFG.aheadAsr.model));
     whisperLoop();
   }
   // Bulut art arda 3 pencere cevap veremezse (limit/ağ) yerel Whisper yüklenir ve bu oturumda onunla devam edilir.
@@ -601,7 +606,11 @@ async function startAheadMode(msg, reason) {
       }
       tr.localFallback = true;
       log('bulut tanıma yanıt vermiyor, yerel Whisper yükleniyor');
-      onWhisperReady((w) => S?.engine === e && tr.useWhisper(w, CFG.aheadAsr.model));
+      onWhisperReady((w) => {
+        if (S?.engine !== e) return;
+        if (w) tr.useWhisper(w, CFG.aheadAsr.model);
+        else if (tr.fastW) Object.assign(tr, { asrW: null, whisper: false }); // o da açılmadı: hızlı tanıyıcıyla sürer
+      });
       whisperLoop();
     };
   // Tanıma çalışanı bozulduysa: art arda 3 hatada önce Whisper bırakılır, hızlı tanıyıcıyla sürer; o da olmuyorsa izleyene söylenir.

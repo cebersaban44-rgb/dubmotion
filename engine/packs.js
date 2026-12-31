@@ -16,6 +16,9 @@ let lastSent = 0;
 // bilgisayarda açılamayacağını söylüyorsa ("unavailable": kurum politikası, yer yok). Karar yalnız burada verilir; sayfalara ve sw.js'e hep true ya da
 // false gider. Süreli sorulur: yanıt vermeyen bir çevirmen kurulumu bekletmesin (o zaman var sayılır).
 let noTranslator = false;
+// Whisper'ın dosyaları 16 bitlik. Bunu yapamayan kartta (GTX 900/1000; Chrome 161'den sonra Windows'ta AMD) açılmaz: orada hiç önerilmez, inmişse silinebilsin diye listede kalır.
+let noHalf = false;
+export const hasHalf = async () => !!(await globalThis.navigator?.gpu?.requestAdapter({ powerPreference: 'high-performance' }).catch(() => null))?.features.has('shader-f16');
 async function askTranslator() {
   const T = globalThis.Translator;
   if (!T) return true;
@@ -55,6 +58,7 @@ async function doInit() {
   cache = await caches.open(CACHE);
   L = list;
   if (L.packs.some((p) => p.required === 'cevirmen-yok')) noTranslator = await askTranslator();
+  if (L.packs.some((p) => p.id === 'whisper-en')) noHalf = !(await hasHalf());
   for (const p of L.packs) {
     let got = 0;
     let all = true;
@@ -93,7 +97,7 @@ const peakOf = (p) => {
 };
 export async function packList() {
   await init();
-  return L.packs.map((p) => {
+  return L.packs.filter((p) => p.id !== 'whisper-en' || !noHalf || S[p.id].state === 'var').map((p) => {
     const { state, got, live = 0, neden, yeniden, yerMB } = S[p.id];
     return { id: p.id, bytes: p.bytes, yer: peakOf(p), required: isRequired(p), got: Math.min(p.bytes, got + live), state, ...(state === 'iniyor' && { hiz: speed() }), ...(state === 'hata' && { neden, yeniden, yerMB }) };
   });

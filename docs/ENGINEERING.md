@@ -102,7 +102,7 @@ Candidates for a job were tested on the same material.
 | Job | Test | Result |
 |---|---|---|
 | Voice | 40 sentences checked by a speech recogniser, then blind listening | Supertonic 3 beat our first voice 7 to 2. Another model made just as few mistakes and lost to Supertonic 9 to 1, so error counts alone don't choose a voice |
-| Listening | 8 videos, wrong words in 100 | Whisper large in the cloud 5.2, Whisper small 6.1, tinyasr 8.9, our earlier Moonshine setup 17.3. We took tinyasr: about 33 MB, and no graphics card needed |
+| Listening | 8 videos, wrong words in 100 | Whisper large in the cloud 5.2, Whisper small 6.1, tinyasr 8.9, our earlier Moonshine setup 17.3. We took tinyasr: about 33 MB, and no graphics card needed. Whisper small in the browser tripled the memory (0.7 to 2.1 GB), so we left it out |
 | Translation | 72 sentences, scored by AI judges who didn't know whose they were | Gemini 3 Flash 90.9, DeepL 88.0, Chrome 75.8. The best small model we could run ourselves scored 80.5 but needed two minutes for 15 sentences |
 
 Few of them fitted as they came:
@@ -125,7 +125,7 @@ The choice between a man's and a woman's voice came from a classifier that had l
 
 ## 7. When a service runs out, or the graphics card dies
 
-With a free cloud service connected, Dubmotion is a hybrid: the service first, the computer when it fails. If an answer takes longer than 1.2 to 2.5 seconds, the next service is asked too. After 3.5 seconds at most, Chrome's translator takes the sentence.
+With a free cloud service connected, Dubmotion is a hybrid: the service first, the computer when it fails. If an answer takes longer than 1.2 to 2.5 seconds, the next service is asked too. After 3.5 seconds at most, the translator on your computer takes the sentence.
 
 **The best score is not always the best choice.** Gemini Flash-Lite scored slightly above DeepL. In 72 real requests from videos without captions, DeepL never failed. Flash-Lite failed in 14 of 39 tries. Where time is short, DeepL goes first.
 

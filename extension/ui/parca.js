@@ -71,7 +71,7 @@ export const u = (boy) =>
   );
 
 /** Oynatıcıdaki düğmenin resmi: "bu düğmeyi ara" demek için. */
-export const kapsul = () => h('span', { class: 'kapsul', 'aria-hidden': 'true' }, u(24), h('b', null, 'Türkçe'), ikon('yukari', 18));
+export const kapsul = () => h('span', { class: 'kapsul', 'aria-hidden': 'true' }, u(24), h('b', null, m('dugmeAdi')), ikon('yukari', 18));
 
 let sira = 0;
 export const kimlik = (on) => `${on}-${++sira}`;

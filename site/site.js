@@ -63,7 +63,7 @@
       a.dataset.durum = yeni;
       const acik = yeni === 'acik';
       dugme.setAttribute('aria-pressed', String(acik));
-      ad.textContent = yeni === 'hazirlaniyor' ? dugme.dataset.hazir : 'Türkçe';
+      ad.textContent = yeni === 'hazirlaniyor' ? dugme.dataset.hazir : dugme.dataset.dugme;
       if (acik) kok.dataset.turkce = 'acik';
       else delete kok.dataset.turkce;
       duyuru.textContent = a.dataset[acik ? 'duyuruAcik' : yeni === 'kapali' ? 'duyuruKapali' : 'duyuruHazir'];

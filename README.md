@@ -7,7 +7,7 @@
 <p align="center">
   <b>Don’t read it. Hear it in Turkish.</b><br>
   A free Chrome extension that dubs English YouTube videos into Turkish while you watch.<br>
-  Click “Türkçe” in the player and, after a short wait, the Turkish voice starts. The voice is made on your own computer.
+  Click “Turkish” in the player (“Türkçe” until you switch the interface to English) and, after a short wait, the Turkish voice starts. The voice is made on your own computer.
 </p>
 
 <p align="center">
@@ -24,7 +24,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-en-koyu.svg">
-    <img src="docs/images/hero-en-acik.svg" width="900" alt="A drawn example video: a building at night with its rooms open to view, and someone explaining something in each of them. The one in the lit room is speaking: first a person kneading dough in a kitchen, then a person looking at a star through a telescope, then a guitar maker. They speak English. After you click the Türkçe button and wait a moment, the same sentences continue in Turkish and the English gets quieter.">
+    <img src="docs/images/hero-en-acik.svg" width="900" alt="A drawn example video: a building at night with its rooms open to view, and someone explaining something in each of them. The one in the lit room is speaking: first a person kneading dough in a kitchen, then a person looking at a star through a telescope, then a guitar maker. They speak English. After you click the Turkish button and wait a moment, the same sentences continue in Turkish and the English gets quieter.">
   </picture>
 </p>
 
@@ -82,7 +82,7 @@
   </picture>
 </p>
 
-1. **It listens.** It reads the video’s captions if there are any. If not, it turns the audio the player downloads ahead into text.
+1. **It listens.** It reads the video’s English captions if a person wrote them. If not, it turns the audio the player downloads ahead into text.
 2. **It translates.** It uses your browser’s built-in translator or, if there is none, the translation model that setup downloads. You can connect a cloud service with your own key.
 3. **It speaks.** It makes the Turkish voice on the graphics card and places each sentence where the speaker says it.
 
