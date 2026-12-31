@@ -343,8 +343,15 @@ const getSpk = () =>
       await rpc(w, 'load', { model: 'onnx-community/wespeaker-voxceleb-resnet34-LM', dtype: 'q8' });
       // ısınma: ilk gömme hesaplaması soğukken uzun sürer (oturumun ilk cümlesinin hazırlığını geciktiriyordu)
       const noise = new Float32Array(16000 * 3).map(() => (Math.random() - 0.5) * 0.02);
-      await rpc(w, 'embed', { audio: noise }).catch(() => {});
-      return { embed: async (pcm) => (await rpc(w, 'embed', { audio: pcm.slice() })).emb };
+      await rpc(w, 'embed', { audio: noise }); // burada hata verirse model yüklenmemiş sayılır ve kayda geçer (1.0.1'de her gömme sessizce düşüyordu)
+      return {
+        embed: (pcm) =>
+          rpc(w, 'embed', { audio: pcm.slice() }).then((r) => r.emb, (e) => {
+            if (!M.spkErr) log('konuşmacı gömmesi alınamadı', e);
+            M.spkErr = String(e?.message || e).slice(0, 200);
+            throw e;
+          }),
+      };
     }));
 const getVadFile = () =>
   cached('vadFile', () =>

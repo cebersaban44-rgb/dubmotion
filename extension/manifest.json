@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "__MSG_ad__",
   "default_locale": "tr",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "__MSG_ozet__",
   "permissions": [
     "offscreen",

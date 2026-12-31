@@ -344,7 +344,7 @@ export async function ceviriIndir(ilerleme, kaynak = 'en') {
 
 // ---------------------------------------------------------------- tarayıcıdan okunanlar
 
-export const surum = () => (EKLENTI ? chrome.runtime.getManifest().version : '1.0.1');
+export const surum = () => (EKLENTI ? chrome.runtime.getManifest().version : '1.0.2');
 
 /** Bütün değişiklikler, arayüzün dilinde; depo adresi yoksa ''. */
 export const degisiklikAdresi = () => depoAdresi() && `${depoAdresi()}/blob/main/CHANGELOG${arayuzDili() === 'en' ? '' : '.tr'}.md`;

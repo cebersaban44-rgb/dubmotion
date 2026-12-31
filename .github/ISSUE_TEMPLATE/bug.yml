@@ -42,7 +42,7 @@ body:
     attributes:
       label: Dubmotion and browser version / Dubmotion ve tarayıcı sürümü
       description: "Dubmotion: Settings › Help. Browser: its About page. / Dubmotion: Ayarlar › Yardım. Tarayıcı: Hakkında sayfası."
-      placeholder: Dubmotion 1.0.1, Google Chrome 159
+      placeholder: Dubmotion 1.0.2, Google Chrome 159
     validations:
       required: true
   - type: input

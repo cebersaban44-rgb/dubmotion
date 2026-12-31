@@ -30,6 +30,8 @@ export const SPK_DEFAULTS = {
   minCnt: 2, // ve en az bu kadar cümle (ya da toplam cümlelerin %10'u; tek uzun cümle tek başına kişi sayılmaz)
   tNear: 0.15, // kısa cümleyi bir kimliğe atamak için en düşük benzerlik
   cap: 300, // yeniden kümelenecek en çok cümle (en son gözlenenler); eskiler kimlik çapasıyla temsil edilir
+  leanN: 3, // geçici ses, en az bu kadar cümlenin ortalaması
+  lean: 0.62, // ... ters cinsiyeti olasılık ≥ 0,65 ile gösterince değişir (logit)
   fixLimit: 2, // cinsiyet kararı ilk kaç cümlede, çok güçlü ters kanıtla düzeltilebilir
 };
 
@@ -251,7 +253,10 @@ export class SpeakerTracker {
     const own = ev.n ? null : o ? this.evidenceOf([i]) : null;
     const evScore = ev.n ? ev.score : own ? own.score : 0;
     const known = ev.n > 0 || (own && (own.p20 !== null || o?.emb));
-    const g = evScore >= 0 ? 'kadin' : 'erkek';
+    // Hiç kanıt yoksa (jenerik, alkış, ses henüz gelmedi) karar da yoktur: en beğenilen erkek sesiyle başlanır ve ilk kanıtta düzeltilir.
+    // (1.0.1: berabere "kadın" sayılıyordu; alkışla başlayan konuşmalarda erkekler bütün video kadın sesiyle konuştu.)
+    const blind = !known || evScore === 0;
+    const g = !blind && evScore > 0 ? 'kadin' : 'erkek';
     // sınıflandırıcı kalibre (v3). Olasılık 0,15–0,85 arasındaysa karar "emin değil": ses geçici
     // verilir, ilk emin kanıtla (gerekirse) düzeltilir. Eskiden zayıf ilk karar (TED: 0,66) kilitlenip 6–10 cümle
     // sonra ters çevriliyordu.
@@ -261,11 +266,26 @@ export class SpeakerTracker {
       x.gender = g;
       x.voice = this.freeVoice(g, ev.p20 ?? o?.info?.p20, id);
       x.prov = !sure; // kanıt yok ya da emin değil: geçici ses, ilk emin kanıtla düzeltilir
+      x.blind = blind;
       x.decAbs = Math.abs(evScore); // kararın gücü
       x.decN = ev.n;
       this.log.push(['ses', id, x.voice, +evScore.toFixed(2), ev.p20, +ev.pE.toFixed(2), x.prov ? 'geçici' : '']);
-    } else if (x.prov && sure) {
-      x.prov = false;
+    } else if (x.blind && !blind) {
+      // Kanıtsız başlanmıştı, ilk kanıt geldi: ilk karar şimdi verilir.
+      x.blind = false;
+      x.prov = !sure;
+      x.decAbs = Math.abs(evScore);
+      x.decN = ev.n;
+      if (g !== x.gender) {
+        x.gender = g;
+        x.voice = this.freeVoice(g, ev.p20 ?? o?.info?.p20, id);
+        this.log.push(['ilk kanıtla düzeltildi', id, x.voice, +evScore.toFixed(2), ev.n]);
+      }
+    } else if (x.prov && (sure || (!x.leaned && g !== x.gender && ev.n >= this.o.leanN && Math.abs(evScore) >= Math.max(this.o.lean, x.decAbs)))) {
+      // Emin kanıt ya da birkaç cümledir ters yönü gösteren, ilk karardan güçlü kanıt (bir kez): bütün video yanlış cinsiyet, bir kez
+      // değişen sesten kötüdür. Kararsız sesler (olasılık 0,15–0,85) eskiden hiç düzelmiyordu.
+      if (sure) x.prov = false;
+      else x.leaned = true;
       if (g !== x.gender) {
         x.gender = g;
         x.voice = this.freeVoice(g, ev.p20, id);

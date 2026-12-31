@@ -45,7 +45,7 @@ export function cleanText(name, text) {
   return text;
 }
 export function cleanPackage(dir) {
-  for (const w of ['asr.worker', 'spk.worker']) {
+  for (const w of ['asr.worker']) {
     const f = fs.readdirSync(path.join(dir, 'assets')).filter((n) => n.startsWith(w) && n.endsWith('.js'));
     if (f.length !== 1) throw new Error(`assets: expected one ${w}*.js, found ${f.length}`);
     const p = path.join(dir, 'assets', f[0]);
@@ -112,6 +112,8 @@ export function inspectPackage(dir, { base, local = false }) {
   for (const f of named.filter(Boolean)) if (!files.includes(f)) out.push(`${f}: needed, but not in the package`);
   for (const f of files) if (f.startsWith('models/') && !/^models\/tinyasr\/tinyasr(-relaxed)?\.wasm$/.test(f)) out.push(`${f}: models do not belong in the package`);
 
+  // Code that looks for a runtime the package doesn't have fails only when it is used, and silently: in 1.0.1 nobody was recognized.
+  if (!whisper) for (const f of files.filter((n) => /^assets\/(?!asr\.worker).*\.js$/.test(n))) if (fs.readFileSync(path.join(dir, f), 'utf8').includes('rt/ort-tf')) out.push(`${f}: looks for rt/ort-tf, which is not in the package`);
   if (!whisper && files.some((f) => f.startsWith('rt/ort-tf/'))) out.push('rt/ort-tf: only Whisper needs it, and Whisper is not offered');
   if (list.base !== base) out.push(`paketler.json: models from ${list.base}, expected ${base}`);
   if (list.split && !files.some((f) => /^assets\/offscreen.*\.js$/.test(f) && /\bL(\$\d+)?\.split\b(?!\()/.test(read(f)))) out.push('engine/packs.js cannot download files in pieces yet (it never reads "split" of the list)');

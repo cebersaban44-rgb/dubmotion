@@ -1237,6 +1237,10 @@ export const METIN = {
  * buradan okunur. Sürüm başına en çok üç kısa cümle. Kullanıcının fark etmeyeceği bir sürüm buraya yazılmaz, o zaman haber de çıkmaz.
  */
 export const YENILIKLER = {
+  '1.0.2': {
+    tr: ['Düzeldi: erkek konuşana kadın sesi verilebiliyordu.', 'Birkaç kişinin konuştuğu videolarda herkesin yine ayrı sesi var.'],
+    en: ['Fixed: a man could be given a woman’s voice.', 'In videos with several people, everyone has their own voice again.'],
+  },
   '1.0.1': {
     tr: [
       'Yeni video artık öncekinin sözleriyle başlamıyor.',
