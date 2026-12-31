@@ -54,9 +54,9 @@ body:
     id: translator
     attributes:
       label: Which translator was used? / Hangi çevirmen kullanıldı?
-      description: If you never added a key, it is Chrome's own. / Hiç anahtar eklemediyseniz Chrome'un kendi çevirmenidir.
+      description: If you never added a key, it is your browser's own translator, or in Brave the downloaded one. / Hiç anahtar eklemediyseniz tarayıcınızın kendi çevirmeni, Brave'de inen modeldir.
       options:
-        - Chrome (no keys) / Chrome (anahtarsız)
+        - "No keys: the browser's or the downloaded one / Anahtarsız: tarayıcının ya da inen model"
         - DeepL
         - Gemini
         - Groq
@@ -67,6 +67,6 @@ body:
     id: version
     attributes:
       label: Dubmotion version / Dubmotion sürümü
-      placeholder: "1.0.0"
+      placeholder: "1.0.1"
     validations:
       required: true

@@ -23,7 +23,7 @@ name: Release
 
 on:
   push:
-    # Models have their own tags (models-v1) and workflow (models.yml).
+    # The models are not part of a release: they are on Hugging Face (docs/MODELS.md).
     tags: ["v[0-9]*"]
 
 permissions:

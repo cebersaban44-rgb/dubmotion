@@ -40,7 +40,7 @@ Sen kendi anahtarını yapıştırana kadar hepsi kapalıdır; tek ayarla yenide
 
 Aşağıdakilerin hepsi tarayıcının bu eklentiye ayırdığı depoda kalır. YouTube dahil hiçbir site okuyamaz.
 
-- **Ayarların**, hep dublajlanmasını istediğin kanalların adları her servisi kullanmayı ne zaman kabul ettiğin ve bilgisayarının ölçüm sonucu (ekran kartı, bellek, hız).
+- **Ayarların**, hep dublajlanmasını istediğin kanalların adları, her servisi kullanmayı ne zaman kabul ettiğin ve bilgisayarının ölçüm sonucu (ekran kartı, bellek, hız).
 - **Anahtarların, şifreli.** Dubmotion'ın kendi sayfaları da yalnız son dört karakteri gösterir. Şifreyi açan değer aynı tarayıcı profilinde durur; yani anahtarlar ortada düz yazı olarak durmaz, ama bilgisayar hesabını yöneten ya da bu profilin kopyasını alan biri yine de ulaşabilir.
 - Kalan hakkı göstermek için **sayaçlar**: her servisi ne kadar kullandığın.
 - **Dublajladığın son beş videonun teknik kaydı:** videonun adresi ve adı, söylenenler ve çevirisi, zamanlamalar, hatalar, ayarların ve hangi servislerin bağlı olduğu, tarayıcı sürümün, ekran kartın, belleğin ve işlemci sayın. Kendiliğinden hiçbir yere gönderilmez. Bildirimine eklersen bilgisayarına dosya olarak iner ve ancak o dosyayı kendin iliştirirsen gider. Anahtarların bu kayıtta yer almaz.

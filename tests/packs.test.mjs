@@ -229,6 +229,19 @@ test('a pack that only browsers without a usable translator need', async (t) => 
   }
 });
 
+test('Whisper needs 16-bit numbers: it is offered only where the graphics card has them, but can always be removed', async (t) => {
+  t.after(() => delete navigator.gpu);
+  const list = [PACKS[0], { id: 'whisper-en', required: false, files: ['models/b.bin'] }];
+  const card = (half) => Object.defineProperty(navigator, 'gpu', { configurable: true, value: { requestAdapter: async () => ({ features: new Set(half ? ['shader-f16'] : []) }) } });
+  const offered = async (p) => (await p.packList()).some((x) => x.id === 'whisper-en');
+  card(false);
+  assert.equal(await offered(await fresh(list)), false);
+  card(true);
+  const p = await fresh(list);
+  assert.equal(await offered(p), true);
+  assert.ok((await p.packList()).every((x) => x.yer >= x.bytes), 'the space a pack needs for a moment is never less than its size');
+});
+
 test('needed packs come before the optional one, and a removed pack is not downloaded again', async () => {
   const p = await fresh();
   fault = (name) => (name === 'models__b.bin' ? offline() : null);

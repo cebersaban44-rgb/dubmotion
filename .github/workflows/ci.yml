@@ -54,8 +54,7 @@ jobs:
 
       # Makes dist/extension, the folder a release zips.
       - name: Build
-        # --local until the speech models have their public address (MODEL_BASE in tools/config.mjs).
-        run: npm run build -- --local
+        run: npm run build
 
       # The permissions, the model address, the notices and the size of what
       # users would get (tools/package.mjs).

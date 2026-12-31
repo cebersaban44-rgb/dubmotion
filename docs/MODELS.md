@@ -1,6 +1,6 @@
 # Models
 
-The speech models are not in this repository and not in the extension's package. They are in a public repository on Hugging Face, [dubmotion/dubmotion-models](https://huggingface.co/dubmotion/dubmotion-models), and the extension downloads them once, during setup: about 255 MB, and 199 MB more in a browser without a translator of its own (Brave). Whisper is published there too, but version 1.0.1 doesn't offer it. The code that loads a model asks for `/models/…` and gets the downloaded file (`engine/yerel.js`). In version 1.0.0 the files were inside the package; whoever updates from it gets them once more by themselves ([how](ARCHITECTURE.md#packs)).
+The speech models are not in this repository and not in the extension's package. They are in a public repository on Hugging Face, [dubmotion/dubmotion-models](https://huggingface.co/dubmotion/dubmotion-models), and the extension downloads them once, during setup: about 255 MB, and 199 MB more in a browser without a translator of its own (Brave). Whisper is published there too, but no version offers it yet: it tripled the memory in our test. The code that loads a model asks for `/models/…` and gets the downloaded file (`engine/yerel.js`). In version 1.0.0 the files were inside the package; whoever updates from it gets them once more by themselves ([how](ARCHITECTURE.md#packs)).
 
 `extension/paketler.json` is the list: which pack has which files, their size, and the SHA-256 of every 16 MB piece. It ships inside the extension, so a downloaded file that was changed on the way, or on the server, is refused. The engines themselves (`.js`, `.wasm`) are code and always come inside the package; the store does not allow downloading code.
 
@@ -61,7 +61,7 @@ The files are on the maintainer's computer in a folder with `models/…` in it, 
    ```
 5. Open a pull request with the address and the new list. Only after that, make an extension version that uses them.
 
-If Hugging Face ever goes away, the same folder can be a GitHub release (**Actions › Publish models** checks and publishes one). The extension then needs two more permissions, which turn it off for everybody until they accept (`tools/config.mjs`).
+If Hugging Face ever goes away, the same folder can be a GitHub release, made by hand. The extension then needs two more permissions, which turn it off for everybody until they accept (`tools/config.mjs`).
 
 ## Where the current files come from
 
