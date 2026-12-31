@@ -1,6 +1,6 @@
 {
   "name": "dubmotion",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "Chrome extension that dubs YouTube videos into Turkish, on your own computer",
   "license": "(MIT OR Apache-2.0)",

@@ -7,7 +7,7 @@ Dubmotion's own code is under MIT or Apache-2.0. Everything below was made by ot
 | What | Version | Used for | License | Source |
 |---|---|---|---|---|
 | ONNX Runtime Web | 1.31.1, and 1.31.0-dev.20260914-8d85527a0 (inside Transformers.js) | Running the speech models | MIT, © Microsoft Corporation. It includes work of others, some under other licenses such as Apache-2.0 and MPL-2.0: see [its notices](https://github.com/microsoft/onnxruntime/blob/v1.31.1/ThirdPartyNotices.txt) | [microsoft/onnxruntime](https://github.com/microsoft/onnxruntime) |
-| Transformers.js | 4.3.2 | Preparing the sound for the speaker model; running Whisper, in a build that offers it | Apache-2.0, © Hugging Face | [huggingface/transformers.js](https://github.com/huggingface/transformers.js) |
+| Transformers.js | 4.3.2 | Running Whisper, in a build that offers it; `fbank.js` follows its way of preparing the sound for the speaker model | Apache-2.0, © Hugging Face | [huggingface/transformers.js](https://github.com/huggingface/transformers.js) |
 | @huggingface/tokenizers | 0.2.0 | Part of Transformers.js | Apache-2.0, © Hugging Face | [huggingface/tokenizers.js](https://github.com/huggingface/tokenizers.js) |
 | @huggingface/jinja | 0.5.13 | Part of Transformers.js | MIT, © 2023 Hugging Face | [huggingface/huggingface.js](https://github.com/huggingface/huggingface.js) |
 | tinyasr engine (`.wasm`) | commit `c2e03f2` (29 December 2026) | Understanding speech, finding the language | Apache-2.0 | [dkaraush/tinyasr](https://github.com/dkaraush/tinyasr) |

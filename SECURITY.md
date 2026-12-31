@@ -38,7 +38,7 @@ Out of scope:
 
 ## Is this zip the real one?
 
-The version in the Chrome Web Store is the one to install. Versions 1.0.0 and 1.0.1 were built on the maintainer's computer and uploaded by hand; there is no zip of them here. When zips appear under **Releases**, each one is built by GitHub from the tagged code and carries a signed statement of it. For version 1.2.0, for example:
+The version in the Chrome Web Store is the one to install. Versions 1.0.0 to 1.0.2 were built on the maintainer's computer and uploaded by hand; there is no zip of them here. When zips appear under **Releases**, each one is built by GitHub from the tagged code and carries a signed statement of it. For version 1.2.0, for example:
 
 ```
 gh attestation verify dubmotion-1.2.0.zip --repo cebersaban44-rgb/dubmotion

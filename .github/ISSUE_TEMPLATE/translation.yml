@@ -67,6 +67,6 @@ body:
     id: version
     attributes:
       label: Dubmotion version / Dubmotion sürümü
-      placeholder: "1.0.1"
+      placeholder: "1.0.2"
     validations:
       required: true

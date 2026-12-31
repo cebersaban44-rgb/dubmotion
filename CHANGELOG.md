@@ -4,6 +4,13 @@ Changes people notice in Dubmotion. Türkçe: [CHANGELOG.tr.md](CHANGELOG.tr.md)
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Google reviews every version before the Chrome Web Store offers it, usually within a few days, so the newest one here may not have reached you yet. **Settings › Help** shows which one you have.
 
+## [1.0.2] - Unreleased
+
+### Fixed
+
+- In 1.0.1, Dubmotion couldn't tell the speakers apart: a man could be given a woman's voice, and in videos with several people everybody spoke with the same one. Now everyone has their own voice again.
+- When a video began with applause, music or silence, the voice was picked by chance and could stay wrong. Now the first words decide.
+
 ## [1.0.1] - 2026-12-31
 
 ### Fixed

@@ -4,6 +4,13 @@ Dubmotion'da fark edeceğin değişiklikler. English: [CHANGELOG.md](CHANGELOG.m
 
 Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numaraları [Semantic Versioning](https://semver.org/lang/tr/) düzenindedir. Her sürümü Chrome Web Mağazası'na çıkmadan önce Google inceler; bu genellikle birkaç gün sürer. Bu yüzden buradaki son sürüm sana henüz gelmemiş olabilir. Sendeki sürüm **Ayarlar › Yardım** bölümünde yazar.
 
+## [1.0.2] - Yayınlanmadı
+
+### Düzeltilenler
+
+- 1.0.1'de Dubmotion konuşanları birbirinden ayıramıyordu: erkek konuşmacıya kadın sesi verilebiliyor, birkaç kişinin konuştuğu videolarda herkes aynı sesle konuşuyordu. Artık herkes yine kendi sesiyle konuşuyor.
+- Video alkış, müzik ya da sessizlikle başlıyorsa ses rastgele seçilip yanlış kalabiliyordu. Artık ilk sözler duyulunca doğru ses veriliyor.
+
 ## [1.0.1] - 2026-12-31
 
 ### Düzeltilenler

@@ -142,7 +142,7 @@ How they are made and published: [MODELS.md](MODELS.md).
 |---|---|---|
 | Supertonic (voice) | `tts.worker.js` | Graphics card, ONNX Runtime (`rt/ort`, the `.jsep` files) |
 | Silero (is somebody speaking?) | `vad.worker.js` | Processor, the smaller ONNX Runtime (`rt/ort`, the files without `.jsep`) |
-| WeSpeaker (who is speaking?) | `spk.worker.js` | The same. Transformers.js only prepares the sound for it |
+| WeSpeaker (who is speaking?) | `spk.worker.js` | The same. `fbank.js` prepares the sound for it |
 | tinyasr (listening, language) | `tiny.worker.js` | Processor, an engine of its own (`vendor/tinyasr`) |
 | QuickMT (translation) | `ceviri.worker.js` | Processor, an engine of its own |
 | Whisper (optional) | `asr.worker.js` | Graphics card, Transformers.js with the ONNX Runtime it brings along (`rt/ort-tf`) |
