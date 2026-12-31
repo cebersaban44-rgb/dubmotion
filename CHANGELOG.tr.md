@@ -4,7 +4,7 @@ Dubmotion'da fark edeceğin değişiklikler. English: [CHANGELOG.md](CHANGELOG.m
 
 Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numaraları [Semantic Versioning](https://semver.org/lang/tr/) düzenindedir. Her sürümü Chrome Web Mağazası'na çıkmadan önce Google inceler; bu genellikle birkaç gün sürer. Bu yüzden buradaki son sürüm sana henüz gelmemiş olabilir. Sendeki sürüm **Ayarlar › Yardım** bölümünde yazar.
 
-## [1.0.2] - Yayınlanmadı
+## [1.0.2] - 2026-12-31
 
 ### Düzeltilenler
 
