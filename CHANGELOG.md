@@ -4,7 +4,7 @@ Changes people notice in Dubmotion. Türkçe: [CHANGELOG.tr.md](CHANGELOG.tr.md)
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Google reviews every version before the Chrome Web Store offers it, usually within a few days, so the newest one here may not have reached you yet. **Settings › Help** shows which one you have.
 
-## [1.0.1] - Unreleased
+## [1.0.1] - 2026-12-31
 
 ### Fixed
 
